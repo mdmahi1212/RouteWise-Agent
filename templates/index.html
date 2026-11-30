@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f4f6f3"><title>RouteWise | Warehouse Control</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<main class="shell">
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="RouteWise home"><span class="brand-mark">R</span><span>routewise<small>WAREHOUSE CONTROL</small></span></a>
+    <div class="top-actions"><span class="local-indicator"><i></i> Local simulator</span><button id="demo" class="button button-light">Load demo</button></div>
+  </header>
+  <section class="intro"><div><p class="eyebrow">AUTONOMOUS OPERATIONS / SIMULATION</p><h1>Mission control</h1><p class="sub">Configure a warehouse, dispatch a robot, and monitor every decision.</p></div><div class="mission-state"><span id="status" class="badge">IDLE</span><span id="mission-label">No active mission</span></div></section>
+
+  <section class="metric-strip" aria-label="Mission metrics">
+    <div class="metric"><span>Travel distance</span><strong id="steps">0 <small>steps</small></strong></div>
+    <div class="metric"><span>Weighted travel</span><strong id="cost">0 <small>cost</small></strong></div>
+    <div class="metric"><span>Search effort</span><strong id="nodes">0 <small>nodes</small></strong></div>
+    <div class="metric"><span>Planning time</span><strong id="time">0 <small>ms</small></strong></div>
+    <div class="metric"><span>Replans</span><strong id="replans">0</strong></div>
+  </section>
+
+  <section class="workspace">
+    <article class="card map-card">
+      <div class="card-heading"><div><p class="eyebrow">LIVE WAREHOUSE</p><h2>Floor plan</h2></div><div class="map-meta"><span id="map-size">—</span><span class="divider"></span><span id="position">Robot —</span></div></div>
+      <div class="progress-wrap"><div class="progress-label"><span>Mission progress</span><strong id="progress-label">0 / 0 collected</strong></div><div class="progress-track"><div id="progress-bar"></div></div></div>
+      <div class="map-wrap"><div id="grid" class="grid" role="grid" aria-label="Editable warehouse map"></div></div>
+      <div class="map-footer"><div class="legend"><span><i class="key home-key"></i>Home</span><span><i class="key product-key"></i>Product</span><span><i class="key robot-key"></i>Robot</span><span><i class="key route-key"></i>Planned route</span><span><i class="key wall-key"></i>Shelf</span><span><i class="key obstacle-key"></i>Live obstacle</span><span><i class="key slow-key"></i>Slow floor</span></div><span class="map-hint">Select a map tool, then click a cell</span></div>
+    </article>
+
+    <aside class="right-rail">
+      <section class="card control-card"><div class="card-heading"><div><p class="eyebrow">MISSION SETUP</p><h2>Dispatch</h2></div><span class="step-number">01</span></div>
+        <label>Pathfinding<select id="algorithm"><option value="astar">A* · weighted cost</option><option value="dijkstra">Dijkstra · weighted cost</option><option value="bfs">BFS · fewest steps</option></select></label>
+        <label>Pickup strategy<select id="strategy"><option value="optimized">Nearest neighbor + 2-opt</option><option value="fixed">Configured order</option></select></label>
+        <div class="button-row"><button id="start" class="button button-primary">▶ &nbsp; Dispatch robot</button><button id="pause" class="icon-button" title="Pause" aria-label="Pause">Ⅱ</button><button id="resume" class="icon-button" title="Resume" aria-label="Resume">▶</button><button id="step" class="icon-button" title="Advance one cell" aria-label="Advance one cell">→|</button></div>
+        <div class="button-row secondary-row"><button id="replan" class="button button-light">Replan route</button><button id="reset" class="button button-light">Reset mission</button></div>
+        <label class="speed-label">Animation speed <span><b id="speed-value">350</b> ms / cell</span><input id="speed" type="range" min="100" max="1000" step="50" value="350"></label>
+        <div class="target-box"><span class="target-icon">⌖</span><div><small>ACTIVE DESTINATION</small><strong id="target">—</strong></div><span id="target-kind" class="target-tag">WAITING</span></div>
+        <div class="order-box"><small>PICKUP SEQUENCE</small><div id="order" class="order-list">Load a map to view targets</div></div>
+      </section>
+
+      <section class="card config-card"><div class="card-heading"><div><p class="eyebrow">LAYOUT & TERRAIN</p><h2>Warehouse editor</h2></div><span class="step-number">02</span></div>
+        <div class="resize-row"><label>Columns<input id="width" type="number" min="2" max="40" value="16"></label><label>Rows<input id="height" type="number" min="2" max="30" value="12"></label><button id="new-grid" class="button button-light">New grid</button></div>
+        <label>Active map tool<select id="tool"><option value="wall">Permanent shelf</option><option value="floor">Clear to floor</option><option value="slow">Slow floor · cost 3</option><option value="home">Move Home</option><option value="product">Add product</option><option value="obstacle">Add live obstacle</option><option value="remove-obstacle">Remove live obstacle</option></select></label>
+        <div class="product-heading"><small>PRODUCTS <b id="product-count">0</b></small><span>Manage pickups</span></div><div id="product-list" class="product-list"></div>
+      </section>
+
+      <section class="card log-card"><div class="card-heading"><div><p class="eyebrow">AUTONOMOUS CONTROLLER</p><h2>Decision log</h2></div><span class="live-dot">● LIVE</span></div><ol id="log" class="log-list"></ol></section>
+    </aside>
+  </section>
+
+  <section class="card benchmark-card"><div class="card-heading"><div><p class="eyebrow">ALGORITHM LAB</p><h2>Performance comparison</h2><p class="sub">Compare search behavior and tour quality on the current map.</p></div><button id="bench" class="button button-light">Run benchmark</button></div><div id="bench-results" class="benchmark-empty">Run a benchmark to compare unweighted and weighted pathfinding, plus pickup ordering strategies.</div></section>
+  <footer><span>RouteWise Agent <b>·</b> Single-user, in-memory simulation</span><span>Physical moves and weighted terrain cost are tracked separately. BFS ignores slow-floor costs.</span></footer>
+</main><div id="toast" role="status" aria-live="polite"></div><script src="/static/app.js"></script>
+</body></html>
