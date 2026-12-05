@@ -24,7 +24,7 @@ export async function showBench() {
   try {
     const res = await api("/api/bench/results");
     $("#bench-summary").textContent = res.summary || "No precomputed results yet — run: python bench/run_benchmarks.py --quick";
-    $("#bench-pngs").innerHTML = res.png.map((p) => `<figure><img src="/bench/results/${p}" alt="${p}" loading="lazy"><figcaption>${p}</figcaption></figure>`).join("");
+    $("#bench-pngs").innerHTML = res.png.map((p) => `<figure><img src="bench/results/${p}" alt="${p}" loading="lazy"><figcaption>${p}</figcaption></figure>`).join("");
   } catch (e) { banner("error", e.message); loaded = false; }
 }
 

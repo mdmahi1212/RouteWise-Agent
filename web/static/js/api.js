@@ -1,6 +1,78 @@
-// Thin fetch wrapper + layout conversions (JSON 2D arrays <-> flat client model).
+// Thin API wrapper + layout conversions (JSON 2D arrays <-> flat client model).
+//
+// Two modes:
+//  * server mode (run.bat / run.sh): HTTP requests to the Flask server.
+//  * static mode (GitHub Pages, window.ROUTEWISE_STATIC): the SAME Python package (routewise/)
+//    runs inside the browser with Pyodide, and requests go through Flask's test client.
+
+const STATIC = !!window.ROUTEWISE_STATIC;
+const PYODIDE = "https://cdn.jsdelivr.net/pyodide/v0.27.2/full/";
+let pyReady = null;
+
+function loadScript(src) {
+  return new Promise((ok, fail) => {
+    const s = document.createElement("script");
+    s.src = src; s.onload = ok; s.onerror = () => fail(new Error(`could not load ${src}`));
+    document.head.appendChild(s);
+  });
+}
+
+function bootStatus(text) {
+  let el = document.getElementById("boot");
+  if (!el) {
+    el = document.createElement("div");
+    el.id = "boot";
+    el.className = "boot";
+    document.body.appendChild(el);
+  }
+  if (text === null) { el.remove(); return; }
+  el.innerHTML = `<div class="boot-box"><div class="spinner"></div><b>Starting RouteWise-Agent</b><span>${text}</span></div>`;
+}
+
+function bootPython() {
+  if (pyReady) return pyReady;
+  pyReady = (async () => {
+    bootStatus("Loading the Python runtime in your browser (first visit ≈ 10 s)…");
+    await loadScript(PYODIDE + "pyodide.js");
+    const py = await window.loadPyodide({ indexURL: PYODIDE });
+    bootStatus("Installing Flask…");
+    await py.loadPackage("micropip");
+    await py.pyimport("micropip").install("flask");
+    bootStatus("Loading the RouteWise algorithms…");
+    const zip = await (await fetch("py/routewise.zip")).arrayBuffer();
+    py.unpackArchive(zip, "zip", { extractDir: "/home/pyodide/app" });
+    py.runPython(`
+import sys, json
+sys.path.insert(0, "/home/pyodide/app")
+from routewise.api.server import app
+_client = app.test_client()
+def rw_call(method, path, body):
+    r = _client.open(path, method=method, json=(json.loads(body) if body else None))
+    return [r.status_code, r.get_data(as_text=True)]
+`);
+    bootStatus(null);
+    return py;
+  })().catch((e) => {
+    bootStatus(`Could not start: ${e.message}. Check your internet connection and reload.`);
+    throw e;
+  });
+  return pyReady;
+}
+
+async function apiStatic(path, body) {
+  const py = await bootPython();
+  const res = py.globals.get("rw_call")(body === undefined ? "GET" : "POST", path,
+    body === undefined ? null : JSON.stringify(body));
+  const [status, text] = res.toJs();
+  res.destroy();
+  let data;
+  try { data = JSON.parse(text); } catch { data = { error: `HTTP ${status}` }; }
+  if (status >= 400) throw new Error(data.error || `HTTP ${status}`);
+  return data;
+}
 
 export async function api(path, body) {
+  if (STATIC) return apiStatic(path, body);
   const opts = body === undefined ? {} : {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
   };

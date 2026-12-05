@@ -4,3 +4,4 @@ __pycache__/
 .pytest_cache/
 wheels/
 bench/results/full_run.log
+_site/

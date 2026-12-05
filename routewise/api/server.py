@@ -9,10 +9,8 @@ import csv
 import gc
 import os
 import random
-import threading
 import time
 import uuid
-import webbrowser
 
 from flask import Flask, jsonify, request, send_from_directory
 
@@ -415,6 +413,8 @@ def main() -> None:
     ap.add_argument("--port", type=int, default=5000)
     ap.add_argument("--no-browser", action="store_true")
     args = ap.parse_args()
+    import threading  # local imports: not needed when running in the browser (Pyodide)
+    import webbrowser
     url = f"http://127.0.0.1:{args.port}/"
     if not args.no_browser:
         threading.Timer(1.2, lambda: webbrowser.open(url)).start()

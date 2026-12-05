@@ -199,3 +199,9 @@ summary:hover { color: var(--accent); }
   .cmp-grids.tour .chart { grid-column: auto; }
 }
 .row input[type=range] { min-width: 0; }
+/* boot overlay (static / GitHub Pages mode) */
+.boot { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: rgba(243,245,249,.92); }
+.boot-box { display: flex; flex-direction: column; align-items: center; gap: 8px; background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 22px 30px; box-shadow: 0 20px 50px rgba(15,23,42,.15); max-width: 420px; text-align: center; color: var(--text2); }
+.boot-box b { font-size: 15px; color: var(--text); }
+.spinner { width: 30px; height: 30px; border: 3px solid #dbeafe; border-top-color: var(--accent); border-radius: 50%; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
