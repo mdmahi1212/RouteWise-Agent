@@ -112,8 +112,15 @@ def two_opt(D: list[list[float]], tour: list[int], max_iterations: int = 1000) -
 def held_karp(D: list[list[float]], start: int, nodes: list[int], end: int) -> TourPlan:
     """Exact optimal open tour by bitmask DP. Time O(2^k k^2), space O(2^k k).
 
-    dp[mask][j] = cheapest cost from start visiting exactly the nodes in mask
-    and ending at nodes[j].
+    Dynamic programming (same idea as the DP lectures: build big answers from small ones).
+    A "mask" is a k-bit number: bit j = 1 means nodes[j] has been visited.
+
+        dp[mask][j] = cheapest cost to leave start, visit exactly the nodes in mask,
+                      and stand at nodes[j]
+        base case:  dp[{j}][j] = D[start][nodes[j]]
+        step:       dp[mask + {nxt}][nxt] = min(dp[mask][j] + D[nodes[j]][nodes[nxt]])
+        answer:     min over j of dp[all][j] + D[nodes[j]][end]
+    par[mask][j] remembers the previous node so the order can be rebuilt.
     """
     k = len(nodes)
     if k > HELD_KARP_MAX_K:
@@ -124,10 +131,12 @@ def held_karp(D: list[list[float]], start: int, nodes: list[int], end: int) -> T
     full = (1 << k) - 1
     dp = [[INF] * k for _ in range(full + 1)]
     par = [[-1] * k for _ in range(full + 1)]
+    # 1) base case: go straight from start to one node
     j = 0
     while j < k:
         dp[1 << j][j] = D[start][nodes[j]]
         j += 1
+    # 2) fill the table: from every state, try every node not visited yet
     mask = 1
     while mask <= full:
         j = 0
@@ -145,6 +154,7 @@ def held_karp(D: list[list[float]], start: int, nodes: list[int], end: int) -> T
                     nxt += 1
             j += 1
         mask += 1
+    # 3) answer: all nodes visited, then walk to the end station
     best = -1
     best_cost = INF
     j = 0
@@ -154,6 +164,7 @@ def held_karp(D: list[list[float]], start: int, nodes: list[int], end: int) -> T
             best = j
             best_cost = val
         j += 1
+    # 4) rebuild the order backwards with par[][]
     rev: list[int] = []
     mask = full
     j = best

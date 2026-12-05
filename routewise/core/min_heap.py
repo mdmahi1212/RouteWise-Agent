@@ -26,6 +26,21 @@ from __future__ import annotations
 from typing import Any
 
 
+def parent(i: int) -> int:
+    """PARENT(i) for a 0-based array (Lab 03)."""
+    return (i - 1) // 2
+
+
+def left(i: int) -> int:
+    """LEFT(i) for a 0-based array."""
+    return 2 * i + 1
+
+
+def right(i: int) -> int:
+    """RIGHT(i) for a 0-based array."""
+    return 2 * i + 2
+
+
 class MinHeap:
     """Binary min-heap. push/pop O(log n), peek O(1), heapify O(n)."""
 
@@ -54,33 +69,28 @@ class MinHeap:
         a[i], a[j] = a[j], a[i]
 
     def _sift_up(self, i: int) -> None:
-        """Move entry i up while it is smaller than its parent (the loop in
-        HEAP-DECREASE-KEY / MIN-HEAP-INSERT). O(log n)."""
-        while i > 0:
-            parent = (i - 1) // 2
-            if self._less(i, parent):
-                self._swap(i, parent)
-                i = parent
-            else:
-                return
+        """The while-loop of HEAP-DECREASE-KEY: while A[PARENT(i)] > A[i], swap them
+        and move up. O(log n)."""
+        while i > 0 and self._less(i, parent(i)):
+            self._swap(i, parent(i))
+            i = parent(i)
 
     def min_heapify(self, i: int) -> None:
         """MIN-HEAPIFY: float entry i down until both children are larger.
         Iterative form of Lab 03's recursive heapify(arr, n, i). O(log n)."""
         n = len(self._a)
         while True:
-            left = 2 * i + 1
-            if left >= n:
+            l = left(i)
+            r = right(i)
+            smallest = i
+            if l < n and self._less(l, smallest):
+                smallest = l
+            if r < n and self._less(r, smallest):
+                smallest = r
+            if smallest == i:       # i is smaller than both children: done
                 return
-            smallest = left
-            right = left + 1
-            if right < n and self._less(right, left):
-                smallest = right
-            if self._less(smallest, i):
-                self._swap(i, smallest)
-                i = smallest
-            else:
-                return
+            self._swap(i, smallest)
+            i = smallest            # continue one level down
 
     def min_heap_insert(self, priority: Any, tiebreak: Any, item: Any) -> None:
         """MIN-HEAP-INSERT: append at the end, then sift up. O(log n)."""
