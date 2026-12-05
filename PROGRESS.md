@@ -15,6 +15,7 @@ Run python as `.venv/Scripts/python`.
 - [x] docs/ + README  - [x] run.bat/run.sh/run_server.py + requirements.txt
 - ALL PHASES DONE. Remaining for team: fill TODO contribution cells (README, index.html About tab, SLIDES_OUTLINE), make PPT, record fallback GIF.
 - Charts: own `web/static/js/charts.js` (no Chart.js download → offline, no 3rd-party fetch). Fonts: system stack.
+- UI theme: light (2026-12-06), robot sprite `drawRobot` in renderer.js; presets moved products onto pick faces (shelf or wall adjacency).
 
 ## Key decisions
 - Agent replans in the tick it detects (no move that tick); R6 plans next leg AND moves same tick.

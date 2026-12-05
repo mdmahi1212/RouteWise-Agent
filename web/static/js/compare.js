@@ -7,7 +7,7 @@ import { $, $$, S, sleep } from "./store.js";
 
 const ALGOS = ["bfs", "dijkstra", "astar"];
 const NAMES = { bfs: "BFS", dijkstra: "Dijkstra", astar: "A*", fixed: "Fixed", nn: "NN", "2opt": "NN+2-opt", optimal: "Optimal" };
-const TOUR_COLORS = { fixed: "#94a3b8", nn: "#f59e0b", "2opt": "#2dd4bf", optimal: "#22c55e" };
+const TOUR_COLORS = { fixed: "#64748b", nn: "#d97706", "2opt": "#0d9488", optimal: "#16a34a" };
 let cmp = null, tour = null, visible = new Set(["fixed", "2opt"]), animToken = 0, tourAnim = null;
 
 function fillTargets() {
@@ -34,7 +34,7 @@ function drawMini(upto = null) {
 function statsHtml(r, best) {
   const row = (k, v) => `<span>${k}</span><span>${v}</span>`;
   return row("found", r.found ? "yes" : "no — " + r.reason) + row("path cost", r.cost ?? "—" + "") +
-    (r.cost != null && best != null && r.cost > best ? row("", `<span style="color:#fca5a5">+${(r.cost - best).toFixed(1)} vs optimal</span>`) : "") +
+    (r.cost != null && best != null && r.cost > best ? row("", `<span style="color:#dc2626">+${(r.cost - best).toFixed(1)} vs optimal</span>`) : "") +
     row("steps", Math.max(0, r.path.length - 1)) + row("nodes expanded", r.nodes_expanded) +
     row("nodes generated", r.nodes_generated) + row("max frontier", r.max_frontier) + row("time", `${r.elapsed_ms} ms`);
 }
@@ -53,7 +53,7 @@ async function runCompare() {
   drawMini();
   barChart($("#cmp-chart"), {
     groups: cmp.results.map((r) => ({ label: NAMES[r.algorithm], values: [r.nodes_expanded, r.cost] })),
-    series: [{ name: "nodes expanded", color: "#38bdf8" }, { name: "path cost", color: "#f59e0b" }],
+    series: [{ name: "nodes expanded", color: "#2563eb" }, { name: "path cost", color: "#d97706" }],
   });
 }
 
@@ -95,12 +95,12 @@ function drawTour() {
       .slice(1, -1).map((l, i) => [l, i + 1])) });
   if (tourAnim) { // tour graph: straight segments between points of interest in visiting order
     const ctx = prepCanvas(cv);
-    ctx.strokeStyle = "#2dd4bf"; ctx.lineWidth = 3; ctx.setLineDash([]);
+    ctx.strokeStyle = "#0d9488"; ctx.lineWidth = 3; ctx.setLineDash([]);
     ctx.beginPath();
     tourAnim.order.forEach((node, i) => { const [x, y] = poiCenter(view, tour.pois[node]); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
     ctx.stroke();
     if (tourAnim.seg) {
-      ctx.strokeStyle = "#fb923c"; ctx.lineWidth = 5; ctx.beginPath();
+      ctx.strokeStyle = "#ea580c"; ctx.lineWidth = 5; ctx.beginPath();
       tourAnim.seg.forEach((node, i) => { const [x, y] = poiCenter(view, tour.pois[node]); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
       ctx.stroke();
     }

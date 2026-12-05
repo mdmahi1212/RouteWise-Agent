@@ -19,7 +19,7 @@ from flask import Flask, jsonify, request, send_from_directory
 from routewise.api import serialize as ser
 from routewise.core.dijkstra import dijkstra_all
 from routewise.core.distance_matrix import build_distance_matrix
-from routewise.core.grid import SHELF
+from routewise.core.grid import SHELF, WALL
 from routewise.core.search import ALGORITHMS, run_search
 from routewise.core.search_result import INF
 from routewise.core.simulation import Simulation, validate_layout
@@ -189,7 +189,7 @@ def validate():
             if not ok:
                 warnings.append(f"Product {p.label} is unreachable — it will be skipped")
             r, c = g.rc(p.cell)
-            near_shelf = any(g.in_bounds(r + dr, c + dc) and g.cell_type[(r + dr) * g.cols + c + dc] == SHELF
+            near_shelf = any(g.in_bounds(r + dr, c + dc) and g.cell_type[(r + dr) * g.cols + c + dc] in (SHELF, WALL)
                              for dr, dc in ((-1, 0), (1, 0), (0, -1), (0, 1)))
             if not near_shelf:
                 warnings.append(f"Product {p.label} is not next to a shelf (pick face)")

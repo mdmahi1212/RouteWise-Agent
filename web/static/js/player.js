@@ -24,7 +24,7 @@ function applyState(st) {
 
 async function animateSearch(sr) {
   // reveal the real expansion_order of the search that was just run
-  S.heat = { order: sr.expansion_order, upto: 0, color: sr.kind === "replan" ? "251,146,60" : "56,189,248" };
+  S.heat = { order: sr.expansion_order, upto: 0, color: sr.kind === "replan" ? "234,88,12" : "37,99,235" };
   if (!($("#show-search").checked && S.playing)) { S.heat.upto = sr.expansion_order.length; return; }
   const total = sr.expansion_order.length, dur = Math.min(1400, 250 + total * 3), t0 = performance.now();
   while (S.heat && S.heat.order === sr.expansion_order) {

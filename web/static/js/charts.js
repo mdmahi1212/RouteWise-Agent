@@ -1,8 +1,8 @@
 // Minimal offline chart helpers (bar + line) drawn on <canvas>. No external library needed.
 import { prepCanvas } from "./renderer.js";
 
-const AX = "#7d8a98", GRID = "rgba(255,255,255,0.07)", TXT = "#d6dee6";
-export const PALETTE = { bfs: "#a78bfa", dijkstra: "#38bdf8", astar: "#2dd4bf", fixed: "#94a3b8", nn: "#f59e0b", "2opt": "#2dd4bf", optimal: "#22c55e" };
+const AX = "#64748b", GRID = "rgba(15,23,42,0.08)", TXT = "#334155";
+export const PALETTE = { bfs: "#7c3aed", dijkstra: "#2563eb", astar: "#0d9488", fixed: "#94a3b8", nn: "#d97706", "2opt": "#0d9488", optimal: "#16a34a" };
 
 function fmt(v) {
   if (v == null) return "—";
