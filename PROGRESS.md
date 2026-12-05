@@ -21,3 +21,4 @@ Run python as `.venv/Scripts/python`.
 - Agent replans in the tick it detects (no move that tick); R6 plans next leg AND moves same tick.
 - LogEntry has `cells: list[int]` (no dict in core). Phases: OBSERVE/DECIDE/ACT/WORLD.
 - Text format: `%` = blocked, `@start r c`, `@station r c`, `@block t r c`, `@unblock t r c`.
+- GitHub: mdmahi1212/RouteWise-Agent (main = default; old `master` kept). Pages live at https://mdmahi1212.github.io/RouteWise-Agent/ via .github/workflows/pages.yml + tools/build_pages.py (static mode: api.js runs routewise/ in Pyodide v0.27.2 through Flask test client).

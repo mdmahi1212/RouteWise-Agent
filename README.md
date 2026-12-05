@@ -8,6 +8,8 @@ blocked aisles within its sensor radius and **replans from its current position*
 and reports benchmarks comparing algorithms, layouts and tour strategies. Every core algorithm and data structure is
 implemented **from scratch** — and a checker enforces it.
 
+**▶ Live demo: https://mdmahi1212.github.io/RouteWise-Agent/** — runs the same Python code in your browser via Pyodide (first load ≈ 10 s, needs internet; the local app below works fully offline).
+
 *Algorithms and Lab (알고리즘및실습) · Sejong University · Dept. of AI & Data Science · Fall 2026 · Free-topic project.*
 
 ![Blocked-aisle replan: orange dashed reroute after the sensor detects the striped blocked cell](docs/screenshot_replan.jpg)
