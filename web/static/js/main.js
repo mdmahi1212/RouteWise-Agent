@@ -7,6 +7,7 @@ import { banner, orderLabels, renderAll } from "./panels.js";
 import { chaos, discardSim, pause, play, reset, step } from "./player.js";
 import { computeView, drawScene } from "./renderer.js";
 import { $, $$, S } from "./store.js";
+import { cam, drawScene3D, initView3D, resetCam } from "./view3d.js";
 
 const ANGLE = { R: 0, D: Math.PI / 2, L: Math.PI, U: -Math.PI / 2 };
 const TOOLS = ["floor", "shelf", "wall", "cost", "product", "start", "obstacle", "erase"];
@@ -78,7 +79,6 @@ function frame() {
   const cv = $("#grid");
   if (S.L && $("#tab-simulate").classList.contains("active")) {
     const s = S.sim, ov = S.overlays;
-    const view = computeView(cv, S.L, S.zoom, S.pan);
     const unreachable = new Set();
     if (!s && S.validation) for (const r of S.validation.reachability || []) if (!r.reachable) unreachable.add(r.label);
     const orderNums = new Map();
@@ -86,7 +86,7 @@ function frame() {
     const previewPaths = [];
     if (!s && ov.path && S.preview && S.preview.chosen)
       for (const leg of S.preview.chosen.legs) previewPaths.push({ cells: leg, color: "rgba(59,130,246,0.55)" });
-    drawScene(cv, view, {
+    const scene = {
       L: S.L,
       blocked: s ? new Set(s.world_blocked) : null,
       known: s && ov.known ? new Set(s.known_blocked) : null,
@@ -97,9 +97,23 @@ function frame() {
       products: s ? s.products : null, unreachable,
       robot: robotDisplay(), sensor: s && ov.sensor ? s.sensor_radius : 0,
       orderNums, showCosts: ov.costs, hover: S.hover,
-    });
+    };
+    if (S.view3d) drawScene3D($("#grid3d"), scene);
+    else drawScene(cv, computeView(cv, S.L, S.zoom, S.pan), scene);
   }
   requestAnimationFrame(frame);
+}
+
+// ---------- 2D / 3D view ----------
+function setView(is3d) {
+  S.view3d = is3d;
+  $$("#view-mode button").forEach((b) => b.classList.toggle("on", (b.dataset.v === "3d") === is3d));
+  $("#grid").classList.toggle("hidden", is3d);
+  $("#grid3d").classList.toggle("hidden", !is3d);
+  $$(".v3-only").forEach((el) => el.classList.toggle("hidden", !is3d));
+  $("#hover").classList.add("hidden");
+  $("#view-hint").textContent = is3d ? "drag = orbit · right-drag = pan · scroll = zoom · edit the layout in 2D"
+    : "scroll = zoom · right-drag = pan";
 }
 
 // ---------- wiring ----------
@@ -187,6 +201,10 @@ async function init() {
     else if (/^[1-8]$/.test(e.key)) setTool(TOOLS[+e.key - 1]);
   });
 
+  initView3D($("#grid3d"));
+  $$("#view-mode button").forEach((b) => b.addEventListener("click", () => setView(b.dataset.v === "3d")));
+  $("#follow3d").addEventListener("change", (e) => { cam.follow = e.target.checked; });
+  $("#reset3d").addEventListener("click", resetCam);
   initEditor(() => { updateBfsWarn(); scheduleValidate(); }, importFile);
   initCompare();
   initBench();

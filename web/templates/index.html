@@ -118,6 +118,12 @@
   <div class="stage">
     <div class="canvas-wrap" id="canvas-wrap">
       <canvas id="grid"></canvas>
+      <canvas id="grid3d" class="hidden"></canvas>
+      <div class="viewbar">
+        <div class="seg" id="view-mode"><button data-v="2d" class="on">2D</button><button data-v="3d">3D</button></div>
+        <label class="chk v3-only hidden"><input type="checkbox" id="follow3d"> follow robot</label>
+        <button class="v3-only hidden" id="reset3d" title="Reset camera">⟲ view</button>
+      </div>
       <div id="hover" class="hover hidden"></div>
       <div id="drop-hint" class="drop-hint hidden">Drop a .json / .txt layout</div>
     </div>
@@ -128,7 +134,7 @@
       <span><i class="sw sw-product"></i>product</span><span><i class="ln ln-plan"></i>planned</span>
       <span><i class="ln ln-replan"></i>rerouted</span><span><i class="ln ln-trail"></i>trail</span>
       <span><i class="sw sw-heat"></i>explored</span>
-      <span style="margin-left:auto">scroll = zoom · right-drag = pan</span>
+      <span style="margin-left:auto" id="view-hint">scroll = zoom · right-drag = pan</span>
     </div>
   </div>
 

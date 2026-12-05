@@ -23,6 +23,7 @@ implemented **from scratch** — and a checker enforces it.
 - Pickup order: fixed order (baseline), nearest neighbour, NN + 2-opt (main), Held-Karp exact DP for k ≤ 12 *(Extension)*.
 - Agent with a **known map vs true world**, sensor radius 1–3, rules R1–R7 (+ R8 *Extension*), plain-English decision
   log with rule badges, scheduled events, live obstacle clicks, Chaos button *(Extension)*.
+- **2D / 3D view toggle:** our own 3D renderer (perspective projection, shading, depth sort on a plain canvas — no WebGL/library): racks with boxes, walls, hazard barriers, robot model; orbit / pan / zoom / follow robot.
 - Visual explanation: explored-cell heat map in real expansion order, planned path (blue), reroute (orange dashed),
   trail, sensor diamond, tour-order badges, state banners (success / warning / error).
 - Compare tab: BFS | Dijkstra | A\* side by side + tour strategies with an animated 2-opt replay.
