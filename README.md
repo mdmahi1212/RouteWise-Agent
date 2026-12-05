@@ -19,8 +19,7 @@ implemented **from scratch** — and a checker enforces it.
 - Grid editor (floor / shelf / wall / cost 1–9 / products / start & station / obstacles), seeded aisle-style
   warehouse generator, resize, import/export (JSON + text grid, drag-and-drop), live validation (unreachable products
   flagged *before* the run).
-- BFS, Dijkstra, A\* (Manhattan × min cost, admissible + consistent), Weighted A\* *(Extension)*, plus
-  Bellman-Ford and DFS from the lectures (DFS shown as the non-shortest contrast).
+- BFS, Dijkstra, A\* (Manhattan × min cost, admissible + consistent), Weighted A\* *(Extension)*.
 - Pickup order: fixed order (baseline), nearest neighbour, NN + 2-opt (main), Held-Karp exact DP for k ≤ 12 *(Extension)*.
 - Agent with a **known map vs true world**, sensor radius 1–3, rules R1–R7 (+ R8 *Extension*), plain-English decision
   log with rule badges, scheduled events, live obstacle clicks, Chaos button *(Extension)*.
@@ -78,7 +77,7 @@ Manual alternative: `python -m venv .venv`, `.venv\Scripts\pip install -r requir
 routewise-agent/
 ├── routewise/core/        ★ FROM-SCRATCH ZONE (purity-checked)
 │   grid.py fifo_queue.py min_heap.py merge_sort.py search_result.py
-│   stack.py relax.py bfs.py dfs.py dijkstra.py bellman_ford.py astar.py search.py path_utils.py
+│   relax.py bfs.py dijkstra.py astar.py search.py path_utils.py
 │   distance_matrix.py tour.py agent.py simulation.py
 ├── routewise/io/          layout_io.py (text/JSON/generator), presets.py
 ├── routewise/api/         server.py (Flask REST), serialize.py
@@ -86,7 +85,7 @@ routewise-agent/
 ├── web/                   templates/index.html, static/css, static/js (canvas UI, own charts)
 ├── layouts/               8 preset layouts (.json + .txt)
 ├── bench/                 run_benchmarks.py, plots.py, results/ (CSV + PNG + SUMMARY.md)
-├── tests/                 pytest suite (76 tests)
+├── tests/                 pytest suite (73 tests)
 ├── tools/check_core_purity.py
 └── docs/                  COURSE_MAPPING.md, COMPLEXITY.md, ARCHITECTURE.md, DEMO_SCRIPT.md, SLIDES_OUTLINE.md
 ```
@@ -107,9 +106,6 @@ routewise-agent/
 | Held-Karp DP (Ext., k ≤ 12) | `core/tour.py` | O(2^k · k²) | O(2^k · k) | ✔ |
 | Agent tick (Observe–Decide–Act) | `core/agent.py` | O(r²) + replan cost | O(V) | ✔ |
 
-| Stack (Lab 05) | `core/stack.py` | push/pop O(1) | O(n) | ✔ |
-| DFS (Lecture 11, for contrast) | `core/dfs.py` | O(V + E) | O(V) | ✔ |
-| Bellman-Ford (Lecture 12) | `core/bellman_ford.py` | O(V · E) | O(V) | ✔ |
 
 **Course mapping:** every structure follows the course's CLRS pseudocode (BFS colours / d / π,
 INITIALIZE-SINGLE-SOURCE + RELAX, MIN-HEAPIFY, head/tail circular queue, MERGE-SORT(A,p,r)) — see
@@ -135,7 +131,7 @@ the test suite (`tests/test_purity.py`): **the build fails automatically if anyo
 ## Tests
 
 ```bash
-.venv\Scripts\python -m pytest          # 76 tests, ~6 s
+.venv\Scripts\python -m pytest          # 73 tests, ~6 s
 ```
 
 Covers: data structures (FIFO wrap-around/growth/underflow, heap order without `sorted`, heapify, ties, merge sort),

@@ -1,12 +1,12 @@
-// Compare tab: BFS | Dijkstra | A* | DFS | Bellman-Ford side by side, and tour strategies with a 2-opt replay.
+// Compare tab: BFS | Dijkstra | A* side by side, and tour strategies with a 2-opt replay.
 import { api, toJson } from "./api.js";
 import { barChart, PALETTE } from "./charts.js";
 import { banner } from "./panels.js";
 import { computeView, drawScene, prepCanvas } from "./renderer.js";
 import { $, $$, S, sleep } from "./store.js";
 
-const ALGOS = ["bfs", "dijkstra", "astar", "dfs", "bellman_ford"];
-const NAMES = { bfs: "BFS", dijkstra: "Dijkstra", astar: "A*", dfs: "DFS", bellman_ford: "Bellman-Ford", fixed: "Fixed", nn: "NN", "2opt": "NN+2-opt", optimal: "Optimal" };
+const ALGOS = ["bfs", "dijkstra", "astar"];
+const NAMES = { bfs: "BFS", dijkstra: "Dijkstra", astar: "A*", fixed: "Fixed", nn: "NN", "2opt": "NN+2-opt", optimal: "Optimal" };
 const TOUR_COLORS = { fixed: "#64748b", nn: "#d97706", "2opt": "#0d9488", optimal: "#16a34a" };
 let cmp = null, tour = null, visible = new Set(["fixed", "2opt"]), animToken = 0, tourAnim = null;
 

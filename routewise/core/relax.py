@@ -1,8 +1,8 @@
 """INITIALIZE-SINGLE-SOURCE and RELAX (from-scratch zone).
 
 Lecture 12 "DFS Applications and Shortest Path Algorithms" / CLRS §24: "All the
-shortest-paths algorithms start with INITIALIZE-SINGLE-SOURCE", and both Dijkstra and
-Bellman-Ford change d[] only through RELAX.
+shortest-paths algorithms start with INITIALIZE-SINGLE-SOURCE", and Dijkstra changes d[]
+only through RELAX.
 
     INITIALIZE-SINGLE-SOURCE(G, s):
         for each v in V: v.d = INF, v.pi = NIL

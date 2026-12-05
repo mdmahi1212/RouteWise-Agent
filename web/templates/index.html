@@ -76,8 +76,6 @@
           <option value="dijkstra">Dijkstra</option>
           <option value="bfs">BFS</option>
           <option value="weighted_astar">Weighted A* w=1.5 (Ext.)</option>
-          <option value="bellman_ford">Bellman-Ford (Lecture 12)</option>
-          <option value="dfs">DFS — not shortest (Lecture 11)</option>
         </select></label>
       <div id="bfs-warn" class="badge warn hidden">BFS ignores traversal costs — path may not be cheapest</div>
       <label class="field">Pickup-order strategy
@@ -169,7 +167,7 @@
 <!-- ===================== COMPARE ===================== -->
 <section id="tab-compare" class="tab-page">
   <div class="cmp-head">
-    <h2>Pathfinding: BFS vs Dijkstra vs A* vs DFS vs Bellman-Ford</h2>
+    <h2>Pathfinding: BFS vs Dijkstra vs A*</h2>
     <label>Query: start →
       <select id="cmp-target"></select></label>
     <button id="cmp-run" class="primary">Run comparison</button>
@@ -180,8 +178,6 @@
     <div class="cmp-card"><h4>BFS</h4><canvas data-cmp="bfs"></canvas><div class="cmp-stats mono" data-stats="bfs"></div></div>
     <div class="cmp-card"><h4>Dijkstra</h4><canvas data-cmp="dijkstra"></canvas><div class="cmp-stats mono" data-stats="dijkstra"></div></div>
     <div class="cmp-card"><h4>A*</h4><canvas data-cmp="astar"></canvas><div class="cmp-stats mono" data-stats="astar"></div></div>
-    <div class="cmp-card"><h4>DFS <small>(not a shortest-path algorithm)</small></h4><canvas data-cmp="dfs"></canvas><div class="cmp-stats mono" data-stats="dfs"></div></div>
-    <div class="cmp-card"><h4>Bellman-Ford</h4><canvas data-cmp="bellman_ford"></canvas><div class="cmp-stats mono" data-stats="bellman_ford"></div></div>
     <div class="cmp-card chart"><h4>Nodes expanded / path cost</h4><canvas id="cmp-chart"></canvas></div>
   </div>
   <div class="cmp-head">
