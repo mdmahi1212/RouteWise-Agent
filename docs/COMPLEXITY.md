@@ -26,13 +26,15 @@ With the symmetric model, 2-opt's Δ is exact. On unit-cost grids every edge cos
 
 | Operation | Time | Space | Justification |
 |---|---|---|---|
-| `FifoQueue.enqueue` | amortized O(1) | O(n) | circular array; doubling copies n items once per n pushes |
-| `FifoQueue.dequeue / peek` | O(1) | — | advance `head` modulo capacity |
-| `MinHeap.push / pop` | O(log n) | O(n) | sift up / sift down along one root-to-leaf path |
-| `MinHeap.peek` | O(1) | — | root of the array |
-| `MinHeap.heapify` | O(n) | O(n) | bottom-up sift-down; Σ heights = O(n) |
+| `FifoQueue.enqueue` (ENQUEUE) | amortized O(1) | O(n) | CLRS circular array, `head`/`tail`; n slots hold n − 1 items; doubling copies n items once per n pushes |
+| `FifoQueue.dequeue / peek` (DEQUEUE) | O(1) | — | advance `head` modulo n; underflow when `head == tail` |
+| `Stack.push / pop` | O(1) (push amortized) | O(n) | `S[1..top]`, underflow when `top == 0` (Lab 05) |
+| `MinHeap.min_heap_insert / heap_extract_min` | O(log n) | O(n) | sift up / MIN-HEAPIFY along one root-to-leaf path |
+| `MinHeap.heap_minimum` | O(1) | — | root of the array |
+| `MinHeap.build_min_heap` | O(n) | O(n) | MIN-HEAPIFY from n/2 − 1 down to 0; Σ heights = O(n) (CLRS §6.3) |
 | `IndexedMinHeap.decrease_key` (Ext.) | O(log n) | O(n) | `pos[]` array locates the entry, then sift up |
-| `merge_sort` | O(n log n) | O(n) | bottom-up, log n passes of linear merging; stable |
+| `merge_sort` | Θ(n log n) | O(n) | top-down MERGE-SORT(A,p,r); T(n) = 2T(n/2) + Θ(n); stable |
+| `initialize_single_source` / `relax` | O(V) / O(1) | O(V) | CLRS §24 — shared by Dijkstra and Bellman-Ford |
 | `Grid.neighbors` | O(1) | O(1) | at most 4 checks |
 | `reconstruct(parent, dst)` | O(L) | O(L) | follow parents, then two-pointer in-place reversal |
 
@@ -52,6 +54,8 @@ code. The Extension `IndexedMinHeap` (with a `pos[]` array) is benchmarked again
 | Dijkstra (single target) | **O((V + E) log V) = O(V log V)** | O(V) | early exit when the goal is popped |
 | `dijkstra_all` | O(V log V) | O(V) | no early exit; returns `dist[]`, `parent[]` for the whole grid |
 | A* | worst case **O(V log V)** | O(V) | in practice expands far fewer cells (see benchmarks) |
+| Bellman-Ford (Lecture 12) | **O(V · E) = O(V²)** | O(V) | ≤ \|V\|−1 passes relaxing every edge; stops early when a pass changes nothing; negative-cycle check |
+| DFS (Lecture 11) | **O(V + E) = O(V)** | O(V) | explicit stack instead of recursion; path valid but **not** shortest |
 | Weighted A* (w = 1.5, Ext.) | O(V log V) worst | O(V) | faster, **not** guaranteed optimal (cost ≤ w × optimal) |
 
 **BFS on weighted grids.** BFS minimises the *number of steps*, not the cost. On a grid with costs 1–9 it can walk

@@ -38,7 +38,7 @@ STATION = -1   # target id meaning "the station"
 NO_TARGET = -2
 
 ALGO_NAMES = (("bfs", "BFS"), ("dijkstra", "Dijkstra"), ("astar", "A*"),
-              ("weighted_astar", "Weighted A*"))
+              ("weighted_astar", "Weighted A*"), ("dfs", "DFS"), ("bellman_ford", "Bellman-Ford"))
 STRATEGY_NAMES = (("fixed", "fixed order"), ("nn", "nearest neighbour"),
                   ("2opt", "NN + 2-opt"), ("optimal", "Held-Karp optimal"))
 

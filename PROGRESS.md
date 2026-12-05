@@ -13,7 +13,7 @@ Run python as `.venv/Scripts/python`.
 - [x] tests/ (71 pass)  - [x] api/server.py + serialize.py  - [x] cli.py  - [x] layouts/ exported
 - [x] web/ (verified in browser at 1366x768: simulate/compare/2-opt replay/bench/about)  - [x] bench (full run 90 s, results committed)
 - [x] docs/ + README  - [x] run.bat/run.sh/run_server.py + requirements.txt
-- ALL PHASES DONE. Remaining for team: fill TODO contribution cells (README, index.html About tab, SLIDES_OUTLINE), make PPT, record fallback GIF.
+- ALL PHASES DONE. Course-aligned (docs/COURSE_MAPPING.md): CLRS queue/stack/heap/merge-sort names, BFS colours, RELAX, + DFS & Bellman-Ford (76 tests). Remaining for team: fill TODO contribution cells (README, index.html About tab, SLIDES_OUTLINE), make PPT, record fallback GIF.
 - Charts: own `web/static/js/charts.js` (no Chart.js download → offline, no 3rd-party fetch). Fonts: system stack.
 - UI theme: light (2026-12-06), robot sprite `drawRobot` in renderer.js; presets moved products onto pick faces (shelf or wall adjacency).
 

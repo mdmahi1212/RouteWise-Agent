@@ -237,7 +237,7 @@ def path_compare():
     src = cell_of(d.get("src", list(w.grid.rc(w.start))), w.grid, "src")
     dst = cell_of(d.get("dst"), w.grid, "dst")
     weighted = any(c != 1 for c in w.grid.cost)
-    out = [ser.search_result(timed_search(w.grid, src, dst, a)) for a in ("bfs", "dijkstra", "astar")]
+    out = [ser.search_result(timed_search(w.grid, src, dst, a)) for a in ("bfs", "dijkstra", "astar", "dfs", "bellman_ford")]
     return jsonify({"results": out, "weighted": weighted})
 
 

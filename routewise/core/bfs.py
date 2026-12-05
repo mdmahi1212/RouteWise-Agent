@@ -1,8 +1,23 @@
 """Breadth-first search (from-scratch zone).
 
-BFS is optimal only when all edges cost the same. On weighted grids it
-ignores costs; we still report the REAL weighted cost of the path it finds
-so it can be compared fairly with Dijkstra.
+Written like BFS(G, s) in Lecture 10 "Elementary Graph Algorithms (I)" / CLRS §22.2:
+every vertex has a color (WHITE = undiscovered, GRAY = discovered and in the queue,
+BLACK = finished), a distance d[v] (number of edges from s) and a predecessor pi[v].
+
+    for each u in V - {s}: color[u] = WHITE, d[u] = INF, pi[u] = NIL
+    color[s] = GRAY, d[s] = 0, pi[s] = NIL
+    Q = {}; ENQUEUE(Q, s)
+    while Q != {}:
+        u = DEQUEUE(Q)
+        for each v in G.Adj[u]:
+            if color[v] == WHITE:
+                color[v] = GRAY; d[v] = d[u] + 1; pi[v] = u; ENQUEUE(Q, v)
+        color[u] = BLACK
+
+The grid is the graph: vertex = walkable cell, Adj[u] = its 4 neighbours (Up, Right,
+Down, Left). We stop early once the goal is dequeued. BFS is optimal only when all edges
+cost the same; on weighted grids we still report the REAL weighted cost of its path so
+it can be compared fairly with Dijkstra.
 """
 from __future__ import annotations
 
@@ -11,33 +26,29 @@ from .grid import Grid
 from .path_utils import path_cost, reconstruct
 from .search_result import INF, SearchResult
 
+WHITE, GRAY, BLACK = 0, 1, 2
+NIL = -1
+
 
 def _open(grid: Grid, cid: int, blocked: list[bool] | None) -> bool:
     return grid.cell_type[cid] == 0 and (blocked is None or not blocked[cid])
 
 
 def bfs(grid: Grid, src: int, dst: int, blocked: list[bool] | None = None) -> SearchResult:
-    """Shortest path by number of steps.
-
-    Time O(V + E) = O(V) on a 4-connected grid (E <= 4V). Space O(V).
-    Cells are marked visited when ENQUEUED so none is queued twice.
-    """
+    """Shortest path by number of edges. Time O(V + E) = O(V) on a grid (E <= 4V). Space O(V)."""
     res = SearchResult(algorithm="bfs")
     if not _open(grid, src, blocked) or not _open(grid, dst, blocked):
         res.reason = "start or goal is not walkable"
         return res
-    if src == dst:
-        res.found, res.path, res.cost = True, [src], 0.0
-        res.nodes_expanded = 1
-        res.expansion_order = [src]
-        return res
 
     n = grid.n
-    visited = [False] * n
-    parent = [-1] * n
+    color = [WHITE] * n
+    d = [INF] * n
+    pi = [NIL] * n
+    color[src] = GRAY
+    d[src] = 0
     q = FifoQueue(64)
     q.enqueue(src)
-    visited[src] = True
     res.nodes_generated = 1
     res.max_frontier = 1
     order = res.expansion_order
@@ -45,17 +56,19 @@ def bfs(grid: Grid, src: int, dst: int, blocked: list[bool] | None = None) -> Se
         u = q.dequeue()
         order.append(u)
         res.nodes_expanded += 1
-        if u == dst:
-            path = reconstruct(parent, dst)
+        if u == dst:  # early exit: d[dst] is final once dst leaves the queue
+            path = reconstruct(pi, dst)
             res.found, res.path = True, path
             res.cost = path_cost(grid, path)
             return res
-        for v in grid.neighbors(u):
-            if not visited[v] and (blocked is None or not blocked[v]):
-                visited[v] = True
-                parent[v] = u
+        for v in grid.neighbors(u):  # G.Adj[u]
+            if color[v] == WHITE and (blocked is None or not blocked[v]):
+                color[v] = GRAY
+                d[v] = d[u] + 1
+                pi[v] = u
                 q.enqueue(v)
                 res.nodes_generated += 1
+        color[u] = BLACK
         if len(q) > res.max_frontier:
             res.max_frontier = len(q)
     res.cost = INF

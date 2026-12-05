@@ -2,7 +2,7 @@
 import { prepCanvas } from "./renderer.js";
 
 const AX = "#64748b", GRID = "rgba(15,23,42,0.08)", TXT = "#334155";
-export const PALETTE = { bfs: "#7c3aed", dijkstra: "#2563eb", astar: "#0d9488", fixed: "#94a3b8", nn: "#d97706", "2opt": "#0d9488", optimal: "#16a34a" };
+export const PALETTE = { bfs: "#7c3aed", dijkstra: "#2563eb", astar: "#0d9488", dfs: "#db2777", bellman_ford: "#0891b2", fixed: "#94a3b8", nn: "#d97706", "2opt": "#0d9488", optimal: "#16a34a" };
 
 function fmt(v) {
   if (v == null) return "—";

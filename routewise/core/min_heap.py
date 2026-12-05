@@ -1,5 +1,18 @@
 """Array-based binary min-heap (from-scratch zone).
 
+Lecture 05 "Heapsort" / Lab 03 / CLRS Ch. 6, written as a MIN-heap because Dijkstra and A*
+need the SMALLEST distance first (Lab 03 Question 2 builds the same min-heap variant).
+0-based indexing as in Lab 03: parent(i) = (i - 1) // 2, left(i) = 2i + 1, right(i) = 2i + 2.
+
+    course / CLRS operation   ->  method here               cost
+    MIN-HEAPIFY(A, i)         ->  min_heapify(i)            O(log n)
+    BUILD-MIN-HEAP(A)         ->  build_min_heap(entries)   O(n)
+    HEAP-MINIMUM(A)           ->  heap_minimum()            O(1)
+    HEAP-EXTRACT-MIN(A)       ->  heap_extract_min()        O(log n)
+    MIN-HEAP-INSERT(A, key)   ->  min_heap_insert(...)      O(log n)
+    HEAP-DECREASE-KEY(A,i,k)  ->  IndexedMinHeap.decrease_key   O(log n)
+(push/pop/peek/heapify are short aliases used by A*.)
+
 Entries are (priority, tiebreak, item). Comparison uses priority first, then
 tiebreak, so equal priorities pop in a deterministic order.
 
@@ -41,7 +54,8 @@ class MinHeap:
         a[i], a[j] = a[j], a[i]
 
     def _sift_up(self, i: int) -> None:
-        """Move entry i up until the heap property holds. O(log n)."""
+        """Move entry i up while it is smaller than its parent (the loop in
+        HEAP-DECREASE-KEY / MIN-HEAP-INSERT). O(log n)."""
         while i > 0:
             parent = (i - 1) // 2
             if self._less(i, parent):
@@ -50,8 +64,9 @@ class MinHeap:
             else:
                 return
 
-    def _sift_down(self, i: int) -> None:
-        """Move entry i down until the heap property holds. O(log n)."""
+    def min_heapify(self, i: int) -> None:
+        """MIN-HEAPIFY: float entry i down until both children are larger.
+        Iterative form of Lab 03's recursive heapify(arr, n, i). O(log n)."""
         n = len(self._a)
         while True:
             left = 2 * i + 1
@@ -67,19 +82,20 @@ class MinHeap:
             else:
                 return
 
-    def push(self, priority: Any, tiebreak: Any, item: Any) -> None:
-        """Insert an entry. O(log n)."""
+    def min_heap_insert(self, priority: Any, tiebreak: Any, item: Any) -> None:
+        """MIN-HEAP-INSERT: append at the end, then sift up. O(log n)."""
         self._a.append((priority, tiebreak, item))
         self._sift_up(len(self._a) - 1)
 
-    def peek(self) -> tuple:
-        """Smallest entry without removing it. O(1)."""
+    def heap_minimum(self) -> tuple:
+        """HEAP-MINIMUM: the root A[0]. O(1)."""
         if not self._a:
             raise IndexError("peek from empty heap")
         return self._a[0]
 
-    def pop(self) -> tuple:
-        """Remove and return the smallest (priority, tiebreak, item). O(log n)."""
+    def heap_extract_min(self) -> tuple:
+        """HEAP-EXTRACT-MIN: take the root, move the last entry to the root,
+        MIN-HEAPIFY(0). Returns (priority, tiebreak, item). O(log n)."""
         a = self._a
         if not a:
             raise IndexError("pop from empty heap")
@@ -87,16 +103,22 @@ class MinHeap:
         last = a.pop()
         if a:
             a[0] = last
-            self._sift_down(0)
+            self.min_heapify(0)
         return top
 
-    def heapify(self, entries: list[tuple]) -> None:
-        """Build the heap from a list of entries bottom-up. O(n)."""
+    def build_min_heap(self, entries: list[tuple]) -> None:
+        """BUILD-MIN-HEAP: MIN-HEAPIFY every internal node from n//2 - 1 down to 0. O(n)."""
         self._a = entries[:]
         i = len(self._a) // 2 - 1
         while i >= 0:
-            self._sift_down(i)
+            self.min_heapify(i)
             i -= 1
+
+    # short aliases
+    push = min_heap_insert
+    pop = heap_extract_min
+    peek = heap_minimum
+    heapify = build_min_heap
 
 
 class IndexedMinHeap:
@@ -169,7 +191,7 @@ class IndexedMinHeap:
         self._up(len(self._items) - 1)
 
     def decrease_key(self, item: int, key: float) -> None:
-        """Lower an item's key in place. O(log n)."""
+        """HEAP-DECREASE-KEY: lower the key, then sift up from pos[item]. O(log n)."""
         self._keys[item] = key
         self._up(self._pos[item])
 

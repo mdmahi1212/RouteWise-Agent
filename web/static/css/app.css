@@ -162,7 +162,7 @@ summary:hover { color: var(--accent); }
 #tab-compare, #tab-bench, #tab-about { overflow: auto; padding: 14px 18px; align-content: start; gap: 12px; }
 .cmp-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 4px; }
 .cmp-head label { color: var(--dim); font-weight: 600; font-size: 12px; }
-.cmp-grids { display: grid; grid-template-columns: repeat(3, 1fr) 1.1fr; gap: 12px; }
+.cmp-grids { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
 .cmp-grids.tour { grid-template-columns: 2fr 1fr; }
 .cmp-card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 10px; min-width: 0; box-shadow: var(--shadow); }
 .cmp-card canvas { width: 100%; height: 230px; display: block; background: #eef2f7; border-radius: 8px; }

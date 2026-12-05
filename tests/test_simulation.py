@@ -83,7 +83,7 @@ def test_preset8_product_at_station():
 
 @pytest.mark.parametrize("key", [k for k, _ in PRESETS])
 def test_all_presets_all_algorithms_terminate(key):
-    for algo in ("bfs", "dijkstra", "astar", "weighted_astar"):
+    for algo in ("bfs", "dijkstra", "astar", "weighted_astar", "dfs", "bellman_ford"):
         for strategy in ("fixed", "nn", "2opt", "optimal"):
             sim = run(key, algo, strategy)
             assert sim.agent.state in (DONE, FAILED)
