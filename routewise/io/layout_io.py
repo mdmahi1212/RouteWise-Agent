@@ -13,6 +13,7 @@ import random
 import re
 
 from routewise.core.grid import BLOCKED, FLOOR, SHELF, WALL, Event, Grid, Product, Warehouse
+from routewise.core.merge_sort import merge_sort
 
 MAX_SIDE = 200
 MAX_PRODUCTS = 30
@@ -105,7 +106,7 @@ def parse_text(text: str, name: str = "") -> Warehouse:
             lab = chr(65 + auto)
             used.add(lab)
         labelled.append((lab, cid))
-    labelled.sort(key=lambda x: x[0])  # shell zone: listing order = label order
+    labelled = merge_sort(labelled, key_fn=lambda x: x[0])  # listing order = label order
     products = [Product(i, lab, cid) for i, (lab, cid) in enumerate(labelled)]
     if len(products) > MAX_PRODUCTS:
         raise LayoutError(f"more than {MAX_PRODUCTS} products")

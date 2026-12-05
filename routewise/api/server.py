@@ -18,6 +18,7 @@ from routewise.api import serialize as ser
 from routewise.core.dijkstra import dijkstra_all
 from routewise.core.distance_matrix import build_distance_matrix
 from routewise.core.grid import SHELF, WALL
+from routewise.core.merge_sort import merge_sort
 from routewise.core.search import ALGORITHMS, run_search
 from routewise.core.search_result import INF
 from routewise.core.simulation import Simulation, validate_layout
@@ -383,7 +384,7 @@ def bench_quick():
                 r = timed_search(w.grid, src, dst, a)
                 times.append(r.elapsed_ms)
                 exp = r.nodes_expanded
-            times.sort()  # shell zone
+            times = merge_sort(times)  # our own merge sort, median of 5 runs
             rows.append({"n": n, "V": n * n, "algorithm": a, "ms": round(times[len(times) // 2], 3),
                          "nodes_expanded": exp})
         if time.perf_counter() > deadline:
@@ -395,7 +396,7 @@ def bench_quick():
 def bench_results():
     out = {"csv": {}, "png": [], "summary": ""}
     if os.path.isdir(RESULTS):
-        for name in sorted(os.listdir(RESULTS)):
+        for name in merge_sort(os.listdir(RESULTS)):
             p = os.path.join(RESULTS, name)
             if name.endswith(".csv"):
                 with open(p, newline="", encoding="utf-8") as fh:
