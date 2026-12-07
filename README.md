@@ -1,194 +1,187 @@
-# RouteWise-Agent
+# RouteWise Agent
 
-**Autonomous warehouse robot simulator — adaptive pathfinding + multi-item route optimisation.**
+RouteWise is a warehouse routing simulator for the Algorithms and Lab term
+project. Up to three robots collect pickup items in a grid warehouse and
+return home without colliding. A 3D web UI shows each algorithm step: the
+search frontier, the planned routes and the robots driving them.
 
-One robot in a 2D warehouse plans a multi-item pickup tour (which products, in what order), computes shortest routes
-on a grid graph with BFS / Dijkstra / A\*, executes them with an **Observe → Decide → Act** agent loop, senses newly
-blocked aisles within its sensor radius and **replans from its current position**, skips unreachable products cleanly,
-and reports benchmarks comparing algorithms, layouts and tour strategies. Every core algorithm and data structure is
-implemented **from scratch** — and a checker enforces it.
+## What it does
 
-**▶ Live demo: https://mdmahi1212.github.io/RouteWise-Agent/** — runs the same Python code in your browser via Pyodide (first load ≈ 10 s, needs internet; the local app below works fully offline).
+- **Shortest paths** between two cells with BFS, Dijkstra or A* (Manhattan heuristic)
+- **Pickup tour** for one robot: Nearest Neighbor, optionally improved by 2-opt
+- **Fleet planning** for two or three robots: greedy insertion assigns pickups,
+  and space-time A* schedules collision-free, tick-by-tick paths
+- **Dynamic replanning**: place an obstacle or shelf during playback and the
+  robots replan from where they stand
+- **Search visualizer**: animates the cells each algorithm explores, colored by visit order
+- **Side-by-side comparison**: 2 or 3 panels animate on one clock, so the option
+  that does less work finishes first: BFS vs Dijkstra vs A*, Nearest Neighbor vs
+  2-opt, or the same job done by 1, 2 and 3 robots
+- **3D view and 2D map**, plus a live minimap in 3D. The 2D map is drawn as a dotted
+  sheet with raised shelves, obstacles, boxes and robots that cast shadows
+- **Follow camera**: pick R1, R2 or R3 and the camera tracks that robot from above,
+  in 3D or in the 2D map (scroll to zoom)
+- **Benchmark tab**: time and explored cells vs. grid size from 10 × 10 to 80 × 80
+- **AI assistant tab**: ask questions or give instructions with a local model, an
+  OpenCode model or a hosted API. It can operate the app (build layouts, place items,
+  plan, play, compare, benchmark) and read attached images and text files
 
-*Algorithms and Lab (알고리즘및실습) · Sejong University · Dept. of AI & Data Science · Fall 2026 · Free-topic project.*
+## Run it
 
-![Blocked-aisle replan: orange dashed reroute after the sensor detects the striped blocked cell](docs/screenshot_replan.jpg)
+Requires Python 3.10 or newer. The 3D engine (Three.js) loads from a CDN, so
+the browser needs internet access.
 
-## Features
-
-- Grid editor (floor / shelf / wall / cost 1–9 / products / start & station / obstacles), seeded aisle-style
-  warehouse generator, resize, import/export (JSON + text grid, drag-and-drop), live validation (unreachable products
-  flagged *before* the run).
-- BFS, Dijkstra, A\* (Manhattan × min cost, admissible + consistent), Weighted A\* *(Extension)*.
-- Pickup order: fixed order (baseline), nearest neighbour, NN + 2-opt (main), Held-Karp exact DP for k ≤ 12 *(Extension)*.
-- Agent with a **known map vs true world**, sensor radius 1–3, rules R1–R7 (+ R8 *Extension*), plain-English decision
-  log with rule badges, scheduled events, live obstacle clicks, Chaos button *(Extension)*.
-- **2D / 3D view toggle:** our own 3D renderer (perspective projection, shading, depth sort on a plain canvas — no WebGL/library): racks with boxes, walls, hazard barriers, robot model; orbit / pan / zoom / follow robot.
-- Visual explanation: explored-cell heat map in real expansion order, planned path (blue), reroute (orange dashed),
-  trail, sensor diamond, tour-order badges, state banners (success / warning / error).
-- Compare tab: BFS | Dijkstra | A\* side by side + tour strategies with an animated 2-opt replay.
-- Benchmarks tab: precomputed plots + a 3-second in-browser benchmark. About tab with Big-O cards and the team table.
-- Runs **fully offline** (no CDN; charts are drawn by our own small canvas module).
-
-## Quick start (3 commands)
-
-```bash
-cd routewise-agent
-run.bat            # Windows   (or:  ./run.sh   on macOS/Linux)
-# → creates .venv on first run, installs requirements, starts http://127.0.0.1:5000 and opens the browser
+```powershell
+py -m venv .venv
+.venv\Scripts\Activate.ps1
+py -m pip install -r requirements.txt
+py app.py
 ```
 
-First run needs internet once for `pip install` (Flask, matplotlib, pytest). After that the app works offline.
-For a machine that will never be online: on a connected machine run `pip download -r requirements.txt -d wheels`
-and copy the `wheels/` folder next to `run.bat` — the scripts install from it automatically.
+Open http://127.0.0.1:5000.
 
-Manual alternative: `python -m venv .venv`, `.venv\Scripts\pip install -r requirements.txt`,
-`.venv\Scripts\python run_server.py --port 5000`.
+Run the unit tests:
+
+```powershell
+py -m unittest discover -s tests -v
+```
 
 ## Using the UI
 
 | Area | What it does |
 |---|---|
-| **Preset ▾** | load one of the 8 built-in scenarios |
-| **Tools** (keys 1–8, O) | paint floor/shelf/wall/cost, add/remove products, set start (Shift+click = station), obstacle, erase |
-| **Run settings** | algorithm, strategy, sensor radius, seed |
-| **▶ ⏭ ⏩ ⟲ ⚡** | play/pause (Space), step one tick (→), step to the next decision, reset (R), Chaos |
-| **Overlays** | explored cells, planned path, trail, sensor radius, cost numbers, tour order, robot's known map |
-| **Obstacle during a run** | changes the *world* only; the robot discovers it when it comes within sensor range |
-| **Zoom / pan** | mouse wheel / right-drag; double-click resets |
-| **?** | keyboard-shortcut help |
+| Warehouse | Grid size (10–40), ready-made layouts, save and load layouts |
+| Build tools | Shelf, obstacle (crates, cones, barrier, pallet), pickup, robot home, erase. Click a tile to place; right-click erases |
+| Route planning | Choose BFS, Dijkstra or A*, toggle 2-opt, plan |
+| Playback | Play, pause, step one tick, reset, speed, and a timeline you can scrub |
+| View | 3D (drag to rotate) or 2D map (editable); Follow Off / R1 / R2 / R3 tracks a robot from above in either view |
+| Compare tab | Side-by-side panels: Algorithms (pick 2 or 3), Tour (NN vs 2-opt) or Fleet size (1 vs 2 vs 3 robots) |
+| AI tab | Choose a provider and model, attach files or images, ask questions or give instructions; actions run on their own or wait for Apply |
+| Other tabs | Run results and printed coordinates, Search on the main map, Benchmark, Big-O |
 
-## Presets (also in `layouts/` as `.json` and `.txt`)
+Shortcuts: `Space` play/pause, `S` step, `R` reset, `P` plan, `1`–`5` tools, `V` 3D / 2D, `F` follow next robot.
 
-| # | Preset | Shows | Result |
-|---|---|---|---|
-| 1 | Normal Pick Run | 15×20, 6 products | fixed order 124 → NN+2-opt 68; all picked; returns home |
-| 2 | Blocked Aisle | block event at t=10 on the planned aisle | sensed at t=13 → R3 replan (orange) → DONE |
-| 3 | Unreachable Product *(edge)* | C enclosed by shelves | flagged before the run, skipped, others picked |
-| 4 | Weighted Zones | aisles cost 5–9 | BFS run costs more; A\* == Dijkstra cost with fewer expansions |
-| 5 | Trapped Mid-Route *(edge)* | events seal the corridor | R4 → R5 → FAILED, red banner, no crash |
-| 6 | Big Warehouse | 60×60, 12 products | scale; 2-opt 232 vs NN 284 vs fixed 464 |
-| 7 | Empty Order *(edge)* | 0 products | DONE at tick 1, "Nothing to pick" |
-| 8 | Product at Station *(edge)* | product on the start cell | picked at tick 1 with distance 0 |
+## AI assistant
+
+The AI tab is optional; everything else works without it. When the tab opens,
+the server looks for models on the computer it runs on:
+
+| Provider | How it is found |
+|---|---|
+| Ollama | `http://127.0.0.1:11434` (or `OLLAMA_HOST` / `ROUTEWISE_OLLAMA_URL`); installed chat models are listed |
+| LM Studio, llama.cpp / LocalAI, Jan | Ports 1234, 8080 and 1337 (override with `ROUTEWISE_LMSTUDIO_URL`, `ROUTEWISE_LLAMACPP_URL`, `ROUTEWISE_JAN_URL`) |
+| OpenCode | The `opencode` CLI on `PATH` or in its usual install folders (override with `ROUTEWISE_OPENCODE_BIN`); models come from `opencode models` |
+| OpenAI, Anthropic, Gemini, OpenRouter, Groq, OpenCode Zen, Custom URL | Need an API key |
+
+API keys can be typed in the AI tab or set as environment variables before
+starting the server: `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`
+(or `GOOGLE_API_KEY`), `OPENROUTER_API_KEY`, `GROQ_API_KEY`, `OPENCODE_API_KEY`,
+`ROUTEWISE_CUSTOM_API_KEY`. A key typed in the tab stays in the browser (in
+local storage only if "Remember keys" is ticked) and is sent with each request; the
+server never saves it.
+
+The assistant receives a summary of the current layout and plan, plus any
+attached files: images (PNG, JPEG, WebP, GIF, up to 6 MB, for models that read
+images) and text files such as CSV, JSON or Markdown (up to 200 KB). Use
+**Attach**, drag files onto the message box, or paste an image.
+
+It can answer questions and operate the app. A reply may contain up to 25
+actions from the fixed list in `src/ai/actions.py`:
+
+| Group | Actions |
+|---|---|
+| Layout | `new_layout`, `set_grid_size`, `place`, `erase`, `fill_rect`, `erase_rect`, `clear_layout`, `save_layout`, `load_layout` |
+| Planning | `set_algorithm`, `set_two_opt`, `plan_route` |
+| Playback and view | `playback`, `set_speed`, `set_view`, `follow_robot`, `open_tab` |
+| Analysis | `run_search`, `compare`, `close_compare`, `run_benchmark`, `get_status` |
+
+The server checks every action (name, argument types, ranges, cells inside the
+grid) and drops invalid ones. The browser runs the rest in order through the
+same functions as the buttons and shows a ✓ or ✗ for each. Untick "Let the
+assistant act on its own" to approve each set of changes with Apply all. The
+assistant cannot run code or reach anything outside this page. OpenCode runs
+with its read-only `plan` agent in an empty temporary folder.
+
+## Suggested demo (2–3 test cases plus an edge case)
+
+1. **Normal case:** Demo warehouse, A*, Plan, Play. R1 collects all three items and returns home.
+2. **Algorithm comparison:** Compare tab, Algorithms, pick BFS, Dijkstra and A*, goal "Far corner".
+   Three panels run together; A* finishes first with far fewer cells for the same distance.
+3. **Fleet:** Fleet · 3 robots layout, 2-opt on, Plan, Play. Robots wait or detour to avoid collisions.
+4. **Edge case, blocked route:** during playback, place obstacles on a robot's path. It replans.
+   Wall in a pickup completely and the app reports it as unreachable (also covered by tests).
 
 ## Project structure
 
-```
-routewise-agent/
-├── routewise/core/        ★ FROM-SCRATCH ZONE (purity-checked)
-│   grid.py fifo_queue.py min_heap.py merge_sort.py search_result.py
-│   relax.py bfs.py dijkstra.py astar.py search.py path_utils.py
-│   distance_matrix.py tour.py agent.py simulation.py
-├── routewise/io/          layout_io.py (text/JSON/generator), presets.py
-├── routewise/api/         server.py (Flask REST), serialize.py
-├── routewise/cli.py       terminal fallback
-├── web/                   templates/index.html, static/css, static/js (canvas UI, own charts)
-├── layouts/               8 preset layouts (.json + .txt)
-├── bench/                 run_benchmarks.py, plots.py, results/ (CSV + PNG + SUMMARY.md)
-├── tests/                 pytest suite (73 tests)
-├── tools/check_core_purity.py
-└── docs/                  COURSE_MAPPING.md, COMPLEXITY.md, ARCHITECTURE.md, DEMO_SCRIPT.md, SLIDES_OUTLINE.md
-```
-
-## Algorithms
-
-| Algorithm / structure | File | Time | Space | From scratch |
-|---|---|---|---|---|
-| Circular FIFO queue (head/tail, n−1 items) | `core/fifo_queue.py` | enqueue amortized O(1), dequeue O(1) | O(n) | ✔ |
-| Binary min-heap (+ indexed heap, Ext.) | `core/min_heap.py` | push/pop O(log n), heapify O(n) | O(n) | ✔ |
-| Merge sort (top-down, Lecture 04) | `core/merge_sort.py` | Θ(n log n) | O(n) | ✔ |
-| BFS | `core/bfs.py` | O(V + E) = O(V) | O(V) | ✔ |
-| Dijkstra (lazy deletion) | `core/dijkstra.py` | O((V + E) log V) | O(V) | ✔ |
-| A\* (Manhattan × min cost) | `core/astar.py` | O((V + E) log V) worst | O(V) | ✔ |
-| Distance matrix (m Dijkstra runs) | `core/distance_matrix.py` | O(m · V log V) | O(m · V) | ✔ |
-| Nearest neighbour | `core/tour.py` | O(k²) | O(k) | ✔ |
-| 2-opt (first improvement) | `core/tour.py` | O(k²) per sweep | O(k) | ✔ |
-| Held-Karp DP (Ext., k ≤ 12) | `core/tour.py` | O(2^k · k²) | O(2^k · k) | ✔ |
-| Agent tick (Observe–Decide–Act) | `core/agent.py` | O(r²) + replan cost | O(V) | ✔ |
-
-
-**Course mapping:** every structure follows the course's CLRS pseudocode (BFS colours / d / π,
-INITIALIZE-SINGLE-SOURCE + RELAX, MIN-HEAPIFY, head/tail circular queue, MERGE-SORT(A,p,r)) — see
-[`docs/COURSE_MAPPING.md`](docs/COURSE_MAPPING.md) for lecture-by-lecture references.
-
-Details, proofs and the symmetric edge-cost argument: [`docs/COMPLEXITY.md`](docs/COMPLEXITY.md).
-Architecture and the rule table: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
-
-## "From scratch" policy + purity checker
-
-`routewise/core/` uses only plain Python (`list`, `tuple`, ints, floats, loops, our own classes). Forbidden there:
-`dict`/`set`/`frozenset`, `{}` literals and comprehensions, `sorted`, `.sort()`, `heapq`, `collections`, `bisect`,
-`queue`, `itertools`, `functools`, single-argument `min`/`max`, numpy/scipy/networkx. Visited/dist/parent/closed
-structures are flat lists indexed by `cell_id = r * cols + c`. JSON dicts are converted at the API boundary.
-
-```bash
-.venv\Scripts\python tools\check_core_purity.py     # → "Purity check passed: 0 violations"
+```text
+app.py                       Starts the Flask server
+web/
+  server.py                  JSON API; rebuilds the grid and calls the algorithms
+  static/index.html          UI layout
+  static/css/app.css         Styles
+  static/js/main.js          UI controller: editing, planning, playback, views, tabs
+  static/js/scene.js         Three.js scene: floor, camera, routes, search overlay
+  static/js/map2d.js         2D map renderer (2D view, minimap, comparison panels)
+  static/js/compare.js       Side-by-side comparison view
+  static/js/palette.js       Shared colors for 2D, 3D and charts
+  static/js/models.js        Procedural 3D models: racks, obstacles, packages, robots
+  static/js/presets.js       Ready-made layouts
+  static/js/charts.js        Canvas bar and line charts
+  static/js/assistant.js     AI tab: provider and model picker, chat, attachments, actions
+src/
+  data_structures/
+    queue.py                 Circular FIFO queue
+    min_heap.py              Binary min-heap
+    hash_map.py              Hash map with separate chaining
+  algorithms/
+    bfs.py                   Breadth-first search
+    dijkstra.py              Dijkstra with the custom min-heap
+    astar.py                 A* with Manhattan distance
+    nearest_neighbor.py      Greedy pickup tour
+    two_opt.py               2-opt tour improvement
+    greedy_insertion.py      Assign pickups to robots
+    space_time_astar.py      Collision-free scheduling for one robot
+  warehouse/                 Grid model and grid-to-graph conversion
+  services/                  Controllers that combine the algorithms
+  benchmark/                 Seeded benchmark scenarios
+  storage/                   SQLite storage for layouts and benchmark results
+  ai/                        AI assistant: provider discovery, chat, action checks
+tests/                       Unit tests
 ```
 
-It walks the AST of every core file and exits with code 1 (printing `file:line`) on any violation. It also runs inside
-the test suite (`tests/test_purity.py`): **the build fails automatically if anyone uses a built-in shortcut.**
+## Implementation notes
 
-## Tests
+The planning code uses the project's own data structures: priority queues use
+`MinHeap`, BFS uses `Queue`, and keyed lookups in the fleet planner use
+`HashMap`. Flask, SQLite and Three.js are used for the server, storage and UI.
 
-```bash
-.venv\Scripts\python -m pytest          # 73 tests, ~6 s
-```
+## Complexity
 
-Covers: data structures (FIFO wrap-around/growth/underflow, heap order without `sorted`, heapify, ties, merge sort),
-handcrafted 5×5 grids, BFS == Dijkstra on 200 unit grids, **A\* == Dijkstra on 200 weighted grids** (+ path validity,
-A\* expands ≤ Dijkstra), edge cases (src == dst, blocked endpoints, enclosed goal, 1×1, 1×N, open, fully walled),
-distance-matrix symmetry, tour inequalities (Held-Karp == brute force ≤ 2-opt ≤ NN), all 8 presets with every
-algorithm × strategy, per-tick invariants (≤ 1 cell per tick, never on a blocked cell), determinism, R8, layout
-round-trips, every API endpoint (200 and 400 cases), and purity.
+V = cells, E ≤ 4V moves between cells, k = pickups, R = robots (≤ 3),
+S = cost of one shortest-path search, T = time horizon in ticks.
 
-## Benchmarks
+| Operation | Time | Space |
+|---|---|---|
+| Queue enqueue / dequeue | O(1) | O(V) |
+| Min-heap insert / extract-min | O(log n) | O(n) |
+| Hash map put / get | O(1) average | O(n) |
+| BFS | O(V + E) | O(V) |
+| Dijkstra (binary heap) | O((V + E) log V) | O(V + E) |
+| A* (Manhattan heuristic) | O((V + E) log V) worst case | O(V + E) |
+| Nearest Neighbor tour | O(k² · S) | O(V) |
+| 2-opt, one full scan | O(k⁴): O(k²) reversals, each scored in O(k²) | O(k²) |
+| Greedy insertion | O(k · (R + k) · S), shortest paths cached | O(k²) |
+| Space-time A*, one robot | O(VT log(VT)) | O(VT) |
 
-```bash
-.venv\Scripts\python bench\run_benchmarks.py --quick    # ~20 s
-.venv\Scripts\python bench\run_benchmarks.py --full     # ~90 s, used for the committed results
-```
-
-Key results (full run, see [`bench/results/SUMMARY.md`](bench/results/SUMMARY.md)):
-
-- **Empirical complexity:** log-log slope of time vs V at 25% obstacles — BFS **1.07**, Dijkstra **1.15**
-  (linear + log factor), A\* 0.98. At 200×200, A\* expands ~2.7 k cells vs ~29.8 k for Dijkstra.
-- **BFS on weighted grids** costs on average **36.9%** more than optimal (0% on unit grids).
-- **Tours:** NN + 2-opt saves **18–69%** vs fixed order and is within **0–1.9%** of Held-Karp optimal (k ≤ 12);
-  Held-Karp takes 43 ms at k = 12 vs 0.05 ms for 2-opt — exponential growth.
-
-| | |
-|---|---|
-| ![time vs size](bench/results/time_vs_size.png) | ![tour quality](bench/results/tour_quality.png) |
-| ![nodes expanded](bench/results/nodes_expanded.png) | ![tour runtime](bench/results/tour_runtime.png) |
-
-## CLI fallback
-
-```bash
-.venv\Scripts\python -m routewise.cli --layout layouts/blocked_aisle.txt --algo astar --strategy 2opt --sensor 1
-```
-
-Prints the ASCII grid with the path as arrows, the tour comparison, the condensed decision log and final metrics.
+**Empirical check:** the Benchmark tab runs seeded 10 × 10, 20 × 20, 40 × 40 and
+80 × 80 warehouses and plots time and explored cells against V. Results are
+stored in `data/routewise.db`.
 
 ## Team
 
-| Member | Student ID | Contribution |
-|---|---|---|
-| Joy Nahid Hasan | 23013102 | TODO |
-| Mazumder Md Tahmid | 23013081 | TODO |
-| Samiul Islam | 24013643 | TODO |
-| Tushar Mohammah Mahi Imran | 24013610 | TODO |
-| Mohammed Arafat | 24012958 | TODO |
-
-## Extensions (beyond the approved scope)
-
-Held-Karp optimal tours (k ≤ 12) · Weighted A\* (w = 1.5) · R8 restore-when-cleared · Chaos button ·
-indexed decrease-key heap + benchmark · robot's-known-map overlay.
-
-## Known limitations
-
-- One robot only; 4-connected movement; picking takes one tick.
-- Traversal costs are static (only blocking/unblocking is dynamic).
-- The server keeps simulations in memory (single process, up to 50 sessions) — fine for a demo, not multi-user.
-- Charts use our own lightweight canvas module instead of Chart.js (keeps the app dependency-free and offline);
-  fonts fall back to the system UI/mono fonts.
-- First-time setup needs internet for `pip install` unless a `wheels/` folder is provided.
+| Member | Contribution |
+|---|---|
+| _Name_ | _Contribution_ |
+| _Name_ | _Contribution_ |
+| _Name_ | _Contribution_ |
+| _Name_ | _Contribution_ |

@@ -1,8 +1,0 @@
-// RouteWise layout v1
-X X X X X X X X X X X X
-S . . . . . . . . . . A
-X X X X X X X X X X X X
-X X X X X X X X X X X X
-X X X X X X X X X X X X
-@block 4 1 7
-@block 4 1 2
