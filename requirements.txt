@@ -1,7 +1,2 @@
-streamlit
-plotly
-matplotlib
-numpy
-pandas
+flask>=3.0
 openai
-

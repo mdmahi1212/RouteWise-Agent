@@ -1,7 +1,8 @@
-"""Streamlit entry point for RouteWise Agent."""
+"""Start the RouteWise web app: py app.py, then open http://127.0.0.1:5000."""
 
-from ui.dashboard import main
+from web.server import create_app
 
+app = create_app()
 
 if __name__ == "__main__":
-    main()
+    app.run(host="127.0.0.1", port=5000, debug=False)

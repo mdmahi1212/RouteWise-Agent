@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RouteWise · Warehouse Routing Simulator</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%231b2230'/><path d='M8 22 L14 12 L19 18 L24 9' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+  <link rel="stylesheet" href="/css/app.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 23 L13.5 12 L19 18.5 L25 8" /></svg></div>
+      <span class="brand-name">RouteWise</span>
+      <span class="brand-sub">Warehouse routing simulator</span>
+    </div>
+
+    <div class="status" id="statusPill"><span class="dot"></span><span id="statusText">Ready</span></div>
+
+    <div class="topbar-right">
+      <div class="segmented" id="viewModes" role="group" aria-label="View">
+        <button data-view="orbit" class="active" title="3D view (V)">3D</button>
+        <button data-view="map" title="2D map (V)">2D map</button>
+      </div>
+      <div class="follow-group" title="Camera follows a robot from above (F)">
+        <span class="follow-label">Follow</span>
+        <div class="segmented" id="followModes" role="group" aria-label="Follow robot">
+          <button data-follow="off" class="active">Off</button>
+          <button data-follow="0">R1</button>
+          <button data-follow="1">R2</button>
+          <button data-follow="2">R3</button>
+        </div>
+      </div>
+      <button class="icon-btn" id="helpBtn" title="Keyboard shortcuts">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6"/><circle cx="12" cy="17" r=".6" class="fill"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- Left: build and control -->
+    <aside class="panel panel-left">
+      <section class="section">
+        <h2>Warehouse</h2>
+        <div class="row">
+          <label class="field">
+            <span>Grid size</span>
+            <select id="gridSize">
+              <option value="10">10 × 10</option>
+              <option value="15">15 × 15</option>
+              <option value="20" selected>20 × 20</option>
+              <option value="25">25 × 25</option>
+              <option value="30">30 × 30</option>
+              <option value="40">40 × 40</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Layout</span>
+            <select id="presetSelect">
+              <option value="demo">Demo warehouse</option>
+              <option value="aisles">Aisles, 2 robots</option>
+              <option value="fleet">Fleet, 3 robots</option>
+              <option value="random">Random obstacles</option>
+              <option value="empty">Empty floor</option>
+            </select>
+          </label>
+        </div>
+        <button class="btn block" id="generateBtn">New layout</button>
+        <details class="saved">
+          <summary>Saved layouts</summary>
+          <div class="row">
+            <input id="layoutName" placeholder="Layout name" maxlength="40">
+            <button class="btn" id="saveLayoutBtn">Save</button>
+          </div>
+          <div class="row">
+            <select id="savedLayouts"><option value="">No saved layouts</option></select>
+            <button class="btn" id="loadLayoutBtn">Load</button>
+          </div>
+        </details>
+      </section>
+
+      <section class="section">
+        <h2>Edit</h2>
+        <div class="tools" id="tools">
+          <button data-tool="shelf" class="tool active" title="Shelf (1)">
+            <svg viewBox="0 0 24 24"><path d="M5 3v18M19 3v18M5 8h14M5 14h14M5 20h14"/></svg><span>Shelf</span>
+          </button>
+          <button data-tool="obstacle" class="tool" title="Obstacle (2)">
+            <svg viewBox="0 0 24 24"><path d="M12 3 3 20h18L12 3z"/><path d="M12 10v4M12 17v.5"/></svg><span>Obstacle</span>
+          </button>
+          <button data-tool="pickup" class="tool" title="Pickup item (3)">
+            <svg viewBox="0 0 24 24"><path d="M3 8l9-5 9 5v8l-9 5-9-5V8z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg><span>Pickup</span>
+          </button>
+          <button data-tool="robot" class="tool" title="Robot home (4)">
+            <svg viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="10" rx="3"/><path d="M12 4v4"/><circle cx="9" cy="13" r="1.2" class="fill"/><circle cx="15" cy="13" r="1.2" class="fill"/></svg><span>Robot</span>
+          </button>
+          <button data-tool="erase" class="tool" title="Erase (5)">
+            <svg viewBox="0 0 24 24"><path d="M20 20H9L4 15l9.5-9.5a2 2 0 0 1 2.8 0l3.2 3.2a2 2 0 0 1 0 2.8L12 19"/></svg><span>Erase</span>
+          </button>
+        </div>
+        <div id="obstacleVariants" hidden>
+          <div class="chips">
+            <button data-variant="crate" class="chip active">Crates</button>
+            <button data-variant="cone" class="chip">Cones</button>
+            <button data-variant="barrier" class="chip">Barrier</button>
+            <button data-variant="pallet" class="chip">Pallet</button>
+          </div>
+        </div>
+        <p class="hint">Click a tile to place. Right-click erases. In 3D, drag to rotate and scroll to zoom.</p>
+      </section>
+
+      <section class="section">
+        <h2>Route planning</h2>
+        <label class="field"><span>Shortest-path algorithm</span></label>
+        <div class="segmented" id="algorithms">
+          <button data-algo="bfs">BFS</button>
+          <button data-algo="dijkstra">Dijkstra</button>
+          <button data-algo="astar" class="active">A*</button>
+        </div>
+        <label class="check"><input type="checkbox" id="optimizeToggle"> Improve tours with 2-opt</label>
+        <button class="btn primary block" id="planBtn">Plan routes</button>
+      </section>
+
+      <section class="section">
+        <h2>Playback</h2>
+        <div class="playback">
+          <button class="btn square" id="resetBtn" title="Reset (R)">
+            <svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v5h5"/></svg>
+          </button>
+          <button class="btn primary play" id="playBtn" title="Play / pause (Space)">
+            <svg viewBox="0 0 24 24" class="icon-play"><path d="M8 5v14l11-7z" class="fill"/></svg>
+            <svg viewBox="0 0 24 24" class="icon-pause"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" class="fill"/></svg>
+            <span id="playLabel">Play</span>
+          </button>
+          <button class="btn square" id="stepBtn" title="Step one tick (S)">
+            <svg viewBox="0 0 24 24"><path d="M6 5v14l9-7z" class="fill"/><path d="M18 5v14"/></svg>
+          </button>
+        </div>
+        <div>
+          <input type="range" id="timeline" min="0" max="0" step="0.01" value="0" disabled>
+          <div class="timeline-meta"><span id="tickText">Tick 0 / 0</span><span id="collectedText">0 / 0 collected</span></div>
+        </div>
+        <label class="field slider">
+          <span>Speed <b id="speedValue">2 tiles/s</b></span>
+          <input type="range" id="speed" min="0.5" max="10" step="0.5" value="2">
+        </label>
+      </section>
+    </aside>
+
+    <!-- Center: map views -->
+    <section class="viewport" id="viewport">
+      <div id="view3d"></div>
+      <canvas id="view2d" hidden></canvas>
+
+      <div class="hud overlay-box">
+        <div>Grid<b id="hudGrid">20 × 20</b></div>
+        <div>Robots<b id="hudRobots">1</b></div>
+        <div>Pickups<b id="hudPickups">0</b></div>
+        <div id="hudCell" hidden>Cell<b id="hudCellText">–</b></div>
+      </div>
+      <div class="legend overlay-box">
+        <span><i class="sw shelf"></i>Shelf</span>
+        <span><i class="sw obstacle"></i>Obstacle</span>
+        <span><i class="sw pickup"></i>Pickup</span>
+        <span><i class="sw explored"></i>Explored</span>
+        <span><i class="sw route"></i>Route</span>
+      </div>
+      <div class="minimap overlay-box" id="minimapBox">
+        <canvas id="minimap"></canvas>
+      </div>
+      <div class="loader overlay-box" id="loader" hidden><div class="spinner"></div><span id="loaderText">Planning…</span></div>
+      <div class="toasts" id="toasts"></div>
+      <div class="webgl-error" id="webglError" hidden>
+        <h3>3D view unavailable</h3>
+        <p>Three.js loads from a CDN, so check the internet connection and that WebGL is enabled. The 2D map still works.</p>
+      </div>
+
+      <!-- Side-by-side comparison -->
+      <div class="compare-view" id="compareView" hidden>
+        <div class="compare-head">
+          <h2 id="compareTitle">Comparison</h2>
+          <span class="muted" id="compareSubtitle"></span>
+          <button class="btn" id="compareReplay">Replay</button>
+          <button class="btn" id="compareClose">Close</button>
+        </div>
+        <div class="compare-panels" id="comparePanels"></div>
+      </div>
+    </section>
+
+    <!-- Right: results -->
+    <aside class="panel panel-right">
+      <nav class="tabs" id="tabs">
+        <button data-tab="run" class="active">Run</button>
+        <button data-tab="compare">Compare</button>
+        <button data-tab="search">Search</button>
+        <button data-tab="bench">Benchmark</button>
+        <button data-tab="bigo">Big-O</button>
+        <button data-tab="ai">AI</button>
+      </nav>
+
+      <div class="tab-body" data-panel="run">
+        <div class="metrics">
+          <div class="metric"><span>Total steps</span><b id="mDistance">–</b></div>
+          <div class="metric"><span>Finish tick</span><b id="mMakespan">–</b></div>
+          <div class="metric"><span>Plan time</span><b id="mTime">–</b></div>
+          <div class="metric"><span>2-opt gain</span><b id="mGain">–</b></div>
+        </div>
+        <div class="method" id="mMethod">Plan a route to see results.</div>
+        <h3>Robots</h3>
+        <div id="robotCards" class="robot-cards"><p class="empty" style="padding:10px 12px">No plan yet.</p></div>
+        <h3>Route coordinates</h3>
+        <div id="routeText" class="route-text"><p class="empty">The planned path is printed here.</p></div>
+      </div>
+
+      <div class="tab-body" data-panel="compare" hidden>
+        <p class="lead">Run options side by side on the current layout. Panels animate at the same speed, so the one that does less work finishes first.</p>
+        <label class="field"><span>Compare</span></label>
+        <div class="segmented" id="compareModes">
+          <button data-mode="algorithms" class="active">Algorithms</button>
+          <button data-mode="tour">Tour</button>
+          <button data-mode="fleet">Fleet size</button>
+        </div>
+        <div id="cmpAlgoOptions">
+          <label class="field"><span>Algorithms (pick 2 or 3)</span></label>
+          <div class="chips" id="cmpAlgos">
+            <button class="chip active" data-algo="bfs"><i style="background:var(--bfs)"></i>BFS</button>
+            <button class="chip" data-algo="dijkstra"><i style="background:var(--dijkstra)"></i>Dijkstra</button>
+            <button class="chip active" data-algo="astar"><i style="background:var(--astar)"></i>A*</button>
+          </div>
+          <label class="field" style="margin-top:10px"><span>From robot R1 to</span><select id="compareGoal"></select></label>
+        </div>
+        <p class="note" id="cmpModeNote" hidden></p>
+        <button class="btn primary block" id="compareBtn">Show side by side</button>
+        <div id="compareResults"></div>
+      </div>
+
+      <div class="tab-body" data-panel="search" hidden>
+        <p class="lead">Show one search on the main map. Cells are shaded in the order they were explored.</p>
+        <label class="field"><span>From robot R1 to</span><select id="searchGoal"></select></label>
+        <div class="segmented" id="searchAlgos">
+          <button data-algo="bfs">BFS</button>
+          <button data-algo="dijkstra">Dijkstra</button>
+          <button data-algo="astar" class="active">A*</button>
+        </div>
+        <div class="row">
+          <button class="btn primary" id="searchBtn" style="flex:1">Run search</button>
+          <button class="btn" id="clearSearchBtn">Clear</button>
+        </div>
+        <div class="metrics three">
+          <div class="metric"><span>Explored</span><b id="sExplored">–</b></div>
+          <div class="metric"><span>Distance</span><b id="sDistance">–</b></div>
+          <div class="metric"><span>Time</span><b id="sTime">–</b></div>
+        </div>
+        <div class="explain" id="searchExplain"></div>
+      </div>
+
+      <div class="tab-body" data-panel="bench" hidden>
+        <p class="lead">Time and explored cells versus grid size, on seeded layouts from 10 × 10 to 80 × 80.</p>
+        <div class="row">
+          <label class="field"><span>Repetitions</span>
+            <select id="benchReps"><option>1</option><option selected>3</option><option>5</option></select>
+          </label>
+          <button class="btn primary" id="benchBtn">Run benchmark</button>
+        </div>
+        <div id="benchResults"></div>
+      </div>
+
+      <div class="tab-body" data-panel="bigo" hidden>
+        <p class="lead">V = cells, E ≤ 4V moves, k = pickups, R = robots (≤ 3).</p>
+        <table class="table">
+          <thead><tr><th>Operation</th><th>Time</th><th>Space</th></tr></thead>
+          <tbody>
+            <tr><td>Queue enqueue / dequeue</td><td>O(1)</td><td>O(V)</td></tr>
+            <tr><td>Min-heap insert / extract-min</td><td>O(log n)</td><td>O(n)</td></tr>
+            <tr><td>Hash map put / get</td><td>O(1) avg</td><td>O(n)</td></tr>
+            <tr><td>BFS</td><td>O(V + E)</td><td>O(V)</td></tr>
+            <tr><td>Dijkstra (binary heap)</td><td>O((V + E) log V)</td><td>O(V + E)</td></tr>
+            <tr><td>A* (Manhattan)</td><td>O((V + E) log V) worst</td><td>O(V + E)</td></tr>
+            <tr><td>Nearest Neighbor tour</td><td>O(k² · S)</td><td>O(V)</td></tr>
+            <tr><td>2-opt (one full scan)</td><td>O(k⁴)</td><td>O(k²)</td></tr>
+            <tr><td>Greedy insertion</td><td>O(k · (R + k) · S)</td><td>O(k²)</td></tr>
+            <tr><td>Space-time A* (one robot)</td><td>O(VT log(VT))</td><td>O(VT)</td></tr>
+          </tbody>
+        </table>
+        <p class="note">S = cost of one shortest-path search. T = time horizon in ticks. 2-opt checks O(k²) reversals per scan and scores each tour in O(k²), because each stop's matrix index is found by a linear search. It repeats scans until no reversal shortens the tour.</p>
+      </div>
+      <div class="tab-body" data-panel="ai" hidden>
+        <p class="lead">Ask anything, or tell the assistant what to do: it can build the warehouse, plan, play, change views, compare and more. Attach images or files with the clip button, by dragging them in, or by pasting.</p>
+        <label class="field"><span>Provider</span><select id="aiProvider"></select></label>
+        <div id="aiKeyBox" class="ai-keybox" hidden>
+          <label class="field" id="aiUrlField" hidden><span>Base URL</span><input type="text" id="aiUrl" placeholder="http://localhost:8000/v1" spellcheck="false"></label>
+          <label class="field"><span id="aiKeyLabel">API key</span><input type="password" id="aiKey" autocomplete="off" spellcheck="false"></label>
+          <label class="check"><input type="checkbox" id="aiRemember"> Remember keys in this browser</label>
+        </div>
+        <div class="row ai-model-row">
+          <label class="field"><span>Model</span><select id="aiModel"></select><input type="text" id="aiModelText" placeholder="Model name, e.g. gpt-4o-mini" hidden spellcheck="false"></label>
+          <button class="btn" id="aiRefresh" title="Search this computer for models again">Rescan</button>
+        </div>
+        <p class="ai-status" id="aiStatus">Open this tab to look for models.</p>
+        <label class="check"><input type="checkbox" id="aiAuto" checked> Let the assistant act on its own (turn off to approve each change)</label>
+        <div class="ai-log" id="aiLog"></div>
+        <div class="chips ai-quick" id="aiQuick"></div>
+        <div class="ai-input">
+          <div class="ai-files" id="aiFiles" hidden></div>
+          <textarea id="aiInput" rows="2" placeholder="Ask or give an instruction… (Enter to send, Shift+Enter for a new line)"></textarea>
+          <input type="file" id="aiFileInput" multiple hidden accept="image/png,image/jpeg,image/webp,image/gif,.txt,.md,.csv,.json,.py,.js,.html,.css,.xml,.yaml,.yml,.log,text/*">
+          <div class="ai-input-actions">
+            <button class="btn" id="aiAttach" title="Attach images or text files">📎 Attach</button>
+            <span class="spacer"></span>
+            <button class="btn" id="aiClear" title="Start a new conversation">New chat</button>
+            <button class="btn primary" id="aiSend">Send</button>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="logbar">
+    <div class="log-title">Activity</div>
+    <ol id="log"></ol>
+  </footer>
+
+  <dialog id="helpDialog">
+    <h3>Keyboard shortcuts</h3>
+    <table class="table">
+      <tr><td><kbd>Space</kbd></td><td>Play / pause</td></tr>
+      <tr><td><kbd>S</kbd></td><td>Step one tick</td></tr>
+      <tr><td><kbd>R</kbd></td><td>Reset playback</td></tr>
+      <tr><td><kbd>P</kbd></td><td>Plan routes</td></tr>
+      <tr><td><kbd>1</kbd>–<kbd>5</kbd></td><td>Shelf, obstacle, pickup, robot, erase</td></tr>
+      <tr><td><kbd>V</kbd></td><td>Switch view</td></tr>
+      <tr><td><kbd>F</kbd></td><td>Follow next robot (from above, 3D or 2D)</td></tr>
+      <tr><td><kbd>Esc</kbd></td><td>Close comparison</td></tr>
+      <tr><td>Right-click</td><td>Erase a tile</td></tr>
+    </table>
+    <form method="dialog"><button class="btn primary">Close</button></form>
+  </dialog>
+
+  <script type="module" src="/js/main.js"></script>
+</body>
+</html>

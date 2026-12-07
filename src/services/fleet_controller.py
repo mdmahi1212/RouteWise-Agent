@@ -1,13 +1,22 @@
-"""Pickup assignment and coordinated movement for two or three robots."""
+"""Pickup assignment and coordinated movement for one to three robots.
 
-from functools import lru_cache
-from heapq import heappop, heappush
-from itertools import permutations
+The algorithms live in src/algorithms (greedy_insertion, two_opt and
+space_time_astar); this controller only wires them together.
+"""
+
 from time import perf_counter
 
+from src.algorithms.greedy_insertion import greedy_insertion
+from src.algorithms.space_time_astar import space_time_astar
 from src.algorithms.two_opt import two_opt
+from src.data_structures.hash_map import HashMap
 from src.services.simulation_controller import RoutePlanningError, SimulationController
 from src.warehouse.graph import WarehouseGraph
+
+INFINITY = float("inf")
+
+# Kept for existing imports and tests.
+_schedule_robot = space_time_astar
 
 
 class FleetController(SimulationController):
@@ -36,75 +45,91 @@ class FleetController(SimulationController):
         started_at = perf_counter()
         graph = WarehouseGraph(self.grid)
         algorithm = self._algorithm_function()
+        vertex_count = graph.vertex_count
+        cache = HashMap()
 
-        @lru_cache(maxsize=None)
         def distance(left, right):
-            path, cost, _ = algorithm(graph, left, right)
-            return cost if path is not None else float("inf")
+            key = (
+                graph.coordinate_to_vertex(left[0], left[1]) * vertex_count
+                + graph.coordinate_to_vertex(right[0], right[1])
+            )
+            known = cache.get(key)
+            if known is None:
+                path, cost, _ = algorithm(graph, left, right)
+                known = cost if path is not None else INFINITY
+                cache.put(key, known)
+            return known
 
-        pickups = {item: (row, col) for item, row, col in self.grid.pickups}
-        orders = [[] for _ in self.homes]
-        lengths = [distance(position, home) for position, home in zip(self.positions, self.homes)]
-        if float("inf") in lengths:
-            self._planning_failed("A robot cannot reach its home cell.")
-        # Insert each pickup where it increases the estimated finish time least.
-        for item, target in pickups.items():
-            choices = []
-            for robot, order in enumerate(orders):
-                stops = [self.positions[robot], *(pickups[key] for key in order), self.homes[robot]]
-                other_finish = max(length for index, length in enumerate(lengths) if index != robot)
-                for slot, (left, right) in enumerate(zip(stops, stops[1:])):
-                    extra = distance(left, target) + distance(target, right) - distance(left, right)
-                    finish = lengths[robot] + extra
-                    choices.append((max(other_finish, finish), extra, finish, robot, slot))
-            _, _, finish, robot, slot = min(choices)
-            if finish == float("inf"):
-                self._planning_failed(f"Pickup {item} is unreachable from every robot.")
-            orders[robot].insert(slot, item)
-            lengths[robot] = finish
+        targets = [(item, (row, col)) for item, row, col in self.grid.pickups]
+        robot_count = len(self.homes)
+        for robot in range(robot_count):
+            if distance(self.positions[robot], self.homes[robot]) == INFINITY:
+                self._planning_failed("A robot cannot reach its home cell.")
 
+        # 1. Assign pickups to robots.
+        index_orders, lengths, unreachable = greedy_insertion(
+            self.positions, self.homes, targets, distance
+        )
+        if unreachable is not None:
+            self._planning_failed(f"Pickup {unreachable} is unreachable from every robot.")
+        orders = [[targets[index][0] for index in order] for order in index_orders]
+
+        # 2. Optionally improve each robot's visiting order with 2-opt.
         baseline = sum(lengths)
         if optimize:
-            for robot, order in enumerate(orders):
-                # The existing 2-opt expects a round trip. A synthetic endpoint
-                # uses outgoing costs from the current cell and incoming costs to home.
-                locations = [self.positions[robot], *(pickups[item] for item in order)]
+            for robot in range(robot_count):
+                order = orders[robot]
+                if not order:
+                    continue
+                # 2-opt expects a round trip. Row/column 0 is the start cell,
+                # and entries back to 0 use the distance to the robot's home.
+                locations = [self.positions[robot]] + [self._target_cell(targets, item) for item in order]
                 matrix = [[distance(left, right) for right in locations] for left in locations]
-                for index, location in enumerate(locations[1:], 1):
-                    matrix[index][0] = distance(location, self.homes[robot])
-                if order:
-                    orders[robot], lengths[robot] = two_opt(
-                        order, matrix, [(item, index) for index, item in enumerate(order, 1)]
-                    )
+                for index in range(1, len(locations)):
+                    matrix[index][0] = distance(locations[index], self.homes[robot])
+                positions = [(order[index], index + 1) for index in range(len(order))]
+                orders[robot], lengths[robot] = two_opt(order, matrix, positions)
 
-        waypoints = [
-            [*(pickups[item] for item in order), self.homes[robot]]
-            for robot, order in enumerate(orders)
-        ]
-        best = None
-        ranking = sorted(range(len(self.homes)), key=lengths.__getitem__, reverse=True)
-        for priority in permutations(ranking):
-            scheduled = {}
+        # 3. Turn tours into collision-free, tick-by-tick paths.
+        waypoints = []
+        for robot in range(robot_count):
+            stops = [self._target_cell(targets, item) for item in orders[robot]]
+            stops.append(self.homes[robot])
+            waypoints.append(stops)
+
+        ranking = _rank_longest_first(lengths)
+        best_score = None
+        best_routes = None
+        for priority in _orderings(ranking):
+            scheduled = [None] * robot_count
+            feasible = True
             for robot in priority:
-                path = _schedule_robot(graph, self.positions[robot], waypoints[robot], scheduled.values())
+                reserved = [path for path in scheduled if path is not None]
+                path = space_time_astar(graph, self.positions[robot], waypoints[robot], reserved)
                 if path is None:
+                    feasible = False
                     break
                 scheduled[robot] = path
-            else:
-                routes = tuple(scheduled[index] for index in range(len(self.homes)))
-                score = (max(map(len, routes)) - 1, sum(map(_movement_steps, routes)))
-                if best is None or score < best[0]:
-                    best = score, routes
-                if score == (max(lengths), sum(lengths)):
-                    break
-        if best is None:
+            if not feasible:
+                continue
+            routes = tuple(scheduled)
+            score = (
+                max(len(route) for route in routes) - 1,
+                sum(_movement_steps(route) for route in routes),
+            )
+            if best_score is None or score < best_score:
+                best_score, best_routes = score, routes
+            if score == (max(lengths), sum(lengths)):
+                break
+        if best_routes is None:
             self._planning_failed(
                 "No collision-free schedule was found. Try different robot starts or pickup locations."
             )
 
-        (_, self.route_distance), self.routes = best
+        self.route_distance = best_score[1]
+        self.routes = best_routes
         self.orders = tuple(tuple(order) for order in orders)
-        if self.makespan == 0 and pickups:
+        if self.makespan == 0 and targets:
             # Allow playback to collect an item already beneath a robot.
             self.routes = tuple(route + route for route in self.routes)
         self.route_cursor = 0
@@ -119,15 +144,27 @@ class FleetController(SimulationController):
             "improvement_percent": (baseline - sum(lengths)) / baseline * 100 if baseline else 0,
             "makespan": self.makespan,
             "robots": [
-                {"robot": index, "pickups": list(order), "steps": _movement_steps(route),
-                 "waits": len(route) - 1 - _movement_steps(route), "finish_tick": len(route) - 1}
-                for index, (order, route) in enumerate(zip(orders, self.routes), 1)
+                {
+                    "robot": robot + 1,
+                    "pickups": list(orders[robot]),
+                    "steps": _movement_steps(self.routes[robot]),
+                    "waits": len(self.routes[robot]) - 1 - _movement_steps(self.routes[robot]),
+                    "finish_tick": len(self.routes[robot]) - 1,
+                }
+                for robot in range(robot_count)
             ],
         }
 
     def _planning_failed(self, message):
         self.reset_route("unreachable")
         raise RoutePlanningError(message)
+
+    @staticmethod
+    def _target_cell(targets, item_id):
+        for existing, cell in targets:
+            if existing == item_id:
+                return cell
+        raise KeyError("Unknown pickup item ID: " + str(item_id))
 
     def advance_robot(self):
         if self.route_status not in ("planned", "running"):
@@ -137,7 +174,8 @@ class FleetController(SimulationController):
         if any(not self.grid.is_walkable(*cell) for cell in positions):
             self.reset_route("invalidated")
             raise RoutePlanningError("A scheduled cell is blocked. Plan the routes again.")
-        for robot, (before, after) in enumerate(zip(self.positions, positions)):
+        for robot in range(len(positions)):
+            before, after = self.positions[robot], positions[robot]
             owned = self.orders[robot]
             for item, row, col in list(self.grid.pickups):
                 if item in owned and ((row, col) == before or (row, col) == after):
@@ -169,71 +207,32 @@ class FleetController(SimulationController):
             raise ValueError("A blocked cell cannot be placed under a robot.")
 
 
+def _rank_longest_first(lengths):
+    """Robot indices ordered by tour length, longest first (insertion sort)."""
+    ranking = []
+    for robot in range(len(lengths)):
+        position = len(ranking)
+        while position > 0 and lengths[ranking[position - 1]] < lengths[robot]:
+            position -= 1
+        ranking.insert(position, robot)
+    return ranking
+
+
+def _orderings(items):
+    """Every ordering of items (at most 3! = 6 for this fleet)."""
+    if len(items) <= 1:
+        return [list(items)]
+    result = []
+    for index in range(len(items)):
+        rest = items[:index] + items[index + 1:]
+        for tail in _orderings(rest):
+            result.append([items[index]] + tail)
+    return result
+
+
 def _movement_steps(route):
-    return sum(left != right for left, right in zip(route, route[1:]))
-
-
-def _manhattan(left, right):
-    return abs(left[0] - right[0]) + abs(left[1] - right[1])
-
-
-def _schedule_robot(graph, start, waypoints, reservations):
-    """Plan through ordered stops in space and time around higher-priority robots."""
-    reservations = tuple(reservations)
-    horizon = max((len(path) - 1 for path in reservations), default=0)
-    home = waypoints[-1]
-    if any(path[-1] == home for path in reservations):
-        return None
-    home_clear = max(
-        (tick + 1 for path in reservations for tick, cell in enumerate(path) if cell == home),
-        default=0,
-    )
-    suffix_distance = [0] * len(waypoints)
-    for index in range(len(waypoints) - 2, -1, -1):
-        suffix_distance[index] = (
-            _manhattan(waypoints[index], waypoints[index + 1]) + suffix_distance[index + 1]
-        )
-
-    def remaining_stops(cell, stop, tick):
-        while stop < len(waypoints) and cell == waypoints[stop]:
-            if stop == len(waypoints) - 1 and tick < home_clear:
-                break
-            stop += 1
-        return stop
-
-    def estimate(cell, stop):
-        if stop == len(waypoints):
-            return 0
-        return _manhattan(cell, waypoints[stop]) + suffix_distance[stop]
-
-    initial = (start, remaining_stops(start, 0, 0), 0)
-    queue = [(estimate(start, initial[1]), 0, initial)]
-    parents = {initial: None}
-    earliest = {(start, initial[1], 0): 0}
-    while queue:
-        _, _, state = heappop(queue)
-        cell, stop, tick = state
-        if stop == len(waypoints):
-            path = []
-            while state is not None:
-                path.append(state[0])
-                state = parents[state]
-            return tuple(reversed(path))
-
-        next_tick = tick + 1
-        current_reserved = [path[min(tick, len(path) - 1)] for path in reservations]
-        next_reserved = [path[min(next_tick, len(path) - 1)] for path in reservations]
-        neighbors = graph.neighbors(graph.coordinate_to_vertex(*cell))
-        for candidate in [cell, *(graph.vertex_to_coordinate(vertex) for vertex in neighbors)]:
-            if candidate in next_reserved or (candidate, cell) in zip(current_reserved, next_reserved):
-                continue
-            next_stop = remaining_stops(candidate, stop, next_tick)
-            # After the last reservation moves, later arrivals cannot help.
-            key = (candidate, next_stop, min(next_tick, horizon))
-            if key in earliest and earliest[key] <= next_tick:
-                continue
-            earliest[key] = next_tick
-            next_state = (candidate, next_stop, next_tick)
-            parents[next_state] = state
-            heappush(queue, (next_tick + estimate(candidate, next_stop), -next_tick, next_state))
-    return None
+    steps = 0
+    for index in range(len(route) - 1):
+        if route[index] != route[index + 1]:
+            steps += 1
+    return steps

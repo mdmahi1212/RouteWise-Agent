@@ -36,7 +36,7 @@ class WarehouseGrid:
         """Set the optional second and third home cells."""
         extra_starts = tuple(tuple(cell) for cell in extra_starts)
         starts = (self.start,) + extra_starts
-        if self.start is None or len(starts) > 3 or len(set(starts)) != len(starts):
+        if self.start is None or len(starts) > 3 or _has_duplicates(starts):
             raise ValueError("Choose one to three distinct robot start cells.")
         for row, column in starts:
             self._validate_accessible_coordinate(row, column)
@@ -133,3 +133,11 @@ class WarehouseGrid:
         if not self.is_walkable(row, column):
             raise ValueError("Coordinate is blocked.")
 
+
+
+def _has_duplicates(cells):
+    for left in range(len(cells)):
+        for right in range(left + 1, len(cells)):
+            if cells[left] == cells[right]:
+                return True
+    return False
